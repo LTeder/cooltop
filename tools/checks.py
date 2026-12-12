@@ -14,6 +14,29 @@ PETG = 1.27e-3       # g/mm3
 INFILL = 0.45        # rough effective density of a printed part
 
 
+def grams(shape, wall=1.2, infill=0.15):
+    """PETG grams: shell of `wall` mm + `infill` share of the rest."""
+    shell = min(shape.Area * wall, shape.Volume)
+    return (shell + infill * max(shape.Volume - shell, 0.0)) * PETG
+
+
+def overhang_area(shape, max_deg=45, bed_z=0.0, tol=0.3):
+    """mm2 of downward faces more than `max_deg` from vertical, off the bed."""
+    lim = -math.sin(math.radians(max_deg))
+    area = 0.0
+    for f in shape.Faces:
+        pts, tris = f.tessellate(tol)
+        for i, j, k in tris:
+            a, b, c = pts[i], pts[j], pts[k]
+            n = (b - a).cross(c - a)
+            ln = n.Length
+            if ln < 1e-12 or min(a.z, b.z, c.z) < bed_z + 0.01:
+                continue
+            if n.z / ln < lim:
+                area += ln / 2
+    return area
+
+
 def fits_bed(shape, bed=BED, margin=3.0):
     b = shape.BoundBox
     dims = sorted([b.XLength, b.YLength, b.ZLength])
@@ -33,10 +56,10 @@ def tip_margin(parts, laptop=None, floor_tol=0.5):
     hull = _hull(feet)
     m_tot, mom = 0.0, App.Vector()
     for s in parts.values():
-        m = s.Volume * PETG * INFILL
         for so in s.Solids:
-            mom += so.CenterOfMass * (so.Volume * PETG * INFILL)
-        m_tot += m
+            m = grams(so)
+            mom += so.CenterOfMass * m
+            m_tot += m
     if laptop:
         m, c = laptop[0] * 1000, laptop[1]
         mom += c * m
@@ -69,15 +92,17 @@ def _hull(pts):
 def report(parts, refs=(), laptop=None, keepout=()):
     """parts: {name: shape}; refs: shapes printed parts must not hit;
     keepout: shapes (e.g. exhaust zone) nothing may enter. Prints a table, returns ok."""
-    ok = True
+    ok, total = True, 0.0
     print(f"{'part':16s} {'solids':>6s} {'valid':>5s} {'bbox mm':>18s} {'fits':>4s} {'~g':>5s}")
     for n, s in parts.items():
         fit, dims = fits_bed(s)
-        g = s.Volume * PETG * INFILL
+        g = grams(s)
+        total += g
         good = len(s.Solids) == 1 and s.isValid() and fit
         ok &= good
         print(f"{n:16s} {len(s.Solids):6d} {str(s.isValid()):>5s} {'x'.join(f'{d:.0f}' for d in dims):>18s} "
               f"{'yes' if fit else 'NO':>4s} {g:5.0f}{'' if good else '  <-- FIX'}")
+    print(f"total ~{total:.0f} g")
     for (a, sa), (b, sb) in itertools.combinations(parts.items(), 2):
         v = sa.common(sb).Volume
         if v > 1.0:
