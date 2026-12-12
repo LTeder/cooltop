@@ -48,14 +48,14 @@ def body(p):
     g, r, d = _s(p)
     zl, zd = p["z_lap"], p["deck_z"]
     zb = zl - BEAM_H
-    deck = footprint(p, d, zd, zl)
+    deck = footprint(p, d, zd, zl).common(box(-r, 500, -500, 500, zd - 1, zl + 1))  # no lip past the front tower
     rim = footprint(p, r, zl, zl + p["rim_h"]).cut(footprint(p, g, zl - 1, zl + p["rim_h"] + 1))
     front = box(-r, 16, -r, lid_point(p, 0, p["lid_t"])[1] + r, zl, zl + p["front_h"])
     front = cut(front, _laptop_clear(p, zl - 1, zl + p["front_h"] + 1, g))
     yl_f = lid_point(p, 14, p["lid_t"])[1] + d   # deck lid edge near the front
     beams = [
-        box(14 - BEAM_W / 2, 14 + BEAM_W / 2, DUCT_Y, max(yl_f, 66), zb, zl),       # front
-        box(236 - BEAM_W / 2, 236 + BEAM_W / 2, DUCT_Y, 66, zb, zl),                 # rear
+        box(14 - BEAM_W / 2, 14 + BEAM_W / 2, DUCT_Y, max(yl_f, 70), zb, zl),       # front
+        box(236 - BEAM_W / 2, 236 + BEAM_W / 2, DUCT_Y, 70, zb, zl),                 # rear
         box(14, 236, DUCT_Y, DUCT_Y + EDGE_W, zb, zl),                               # duct-side edge
         lidframe(box(20, 232, p["lid_t"] + d - EDGE_W, p["lid_t"] + d, zb, zl), p),  # lid-side edge
         box(130, 236, 2, 14, zl - 20, zl),                                           # spine under the laptop

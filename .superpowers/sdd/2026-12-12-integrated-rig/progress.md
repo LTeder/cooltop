@@ -27,3 +27,5 @@ Task 7: complete (tests: TESTS=test_towers_tpu,test_base freecadcmd tests/run_te
 Task 8: Ruling: assemble.check(p, parts) -> bool is separate from build() so extreme-value tests run on param dicts without documents — cost: none.
 Task 8: Ruling: base cuts the hub pocket after fusing, so a pedestal moved into it (duct_cx +20) gets notched instead of filling the pocket; hub then slides in from its open +X end — cost: pedestal rib above the hub is notched.
 Task 8: complete (tests: TESTS=test_assemble freecadcmd tests/run_tests.py → 8 passed, 0 failed)
+Task 9: Ruling: thicker default legs (top 34x22, knee 18x14, foot 26x19; were 26x15/13x9.5/20x14) and deck clipped at the front tower — legs read as sticks and stiffness is the user's first priority; base was 265 mm long, at the bed limit — cost: ~+20 g.
+Task 9: complete (tests: freecadcmd tests/run_tests.py → 44 passed, 0 failed; make_integrated.py → CHECKS OK, 11 STLs solid, FCStd reopens clean). PETG ~720 g vs 500 soft target; tip 19.9 deg.

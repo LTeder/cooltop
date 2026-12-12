@@ -4,6 +4,11 @@
 - Build + check + export: `/Applications/FreeCAD.app/Contents/Resources/bin/freecadcmd make_rig.py`
 - Axes: X = laptop depth (front 0, hinge at lap_d), Y = thickness (lid +Y, duct -Y), Z = up (laptop on its side edge at z_lap).
 - Hardware facts: `docs/hardware.md`.
+- **Integrated rig (current design):** `integrated_rig.FCMacro` (GUI: edit Params sheet, rerun macro to rebuild),
+  `freecadcmd make_integrated.py` (headless: checks, `integrated_rig.FCStd`, `stl/integrated/`, review page).
+  Geometry in `coolrig/` (params, geom, fasteners, duct, legs, base, towers, tpu, assemble). Design: `docs/superpowers/specs/`.
+- Tests: `freecadcmd tests/run_tests.py` (all) or `TESTS=test_base,test_legs freecadcmd tests/run_tests.py`.
+- `spikes/`: three earlier layouts, kept on purpose.
 
 ## Tools
 - `tools/render.py`: `page(title, subtitle, [(shape, rgb)])` -> HTML fragment of shaded views; `save_png(...)`.
