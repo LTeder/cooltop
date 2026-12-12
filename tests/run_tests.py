@@ -8,7 +8,7 @@ import sys
 import time
 import traceback
 
-ROOT = "/Users/logan/Desktop/wip/cooltop"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 for d in (ROOT, os.path.join(ROOT, "tests")):
     if d not in sys.path:
         sys.path.insert(0, d)

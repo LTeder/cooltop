@@ -5,7 +5,7 @@ import glob
 import os
 import sys
 
-HERE = "/Users/logan/Desktop/wip/cooltop"
+HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from coolrig import export  # noqa: E402

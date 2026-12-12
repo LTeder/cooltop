@@ -12,7 +12,7 @@
 
 ## Tools
 - `tools/render.py`: `page(title, subtitle, [(shape, rgb)])` -> HTML fragment of shaded views; `save_png(...)`.
-- `tools/checks.py`: `report(parts, refs, laptop=(kg, com), keepout)` -> bed fit (270 cube), one valid solid, overlaps, tip angle.
+- `tools/checks.py`: `report(parts, refs, laptop=(kg, com), keepout, materials, rules)` -> bed fit (265 max on a 270 bed), one valid solid, overlaps, tip angle, grams per material.
 - Import them with `sys.path.insert(0, "/Users/logan/Desktop/wip/cooltop")`.
 
 ## Gotchas

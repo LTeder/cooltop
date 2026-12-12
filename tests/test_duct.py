@@ -1,15 +1,18 @@
+import os
+
 import FreeCAD as App
 import Part
 from FreeCAD import Vector as V
 
 from coolrig import duct, fasteners, geom, params
+from coolrig.assemble import ROOT
 
 P = params.derive(params.defaults())
 
 
 def _orig_duct_bbox():
     ns = {"__name__": "rig"}
-    exec(open("/Users/logan/Desktop/wip/cooltop/laptop_cooling_rig.FCMacro").read(), ns)
+    exec(open(os.path.join(ROOT, "laptop_cooling_rig.FCMacro")).read(), ns)
     doc = ns["build"]()
     bb = doc.Duct.Shape.BoundBox
     App.closeDocument(doc.Name)

@@ -88,3 +88,14 @@ def test_tower_backs_lid_above_rim():
     band = geom.box(-50, 400, -200, 200, P["z_lap"] + P["rim_h"] + 5, P["post_top"] - 5)
     d = towers.tower(P, 0).distToShape(r["LaptopLid"].common(band))[0]
     assert abs(d - P["slot_gap"]) < 0.6, d
+
+
+def test_front_liner_sits_in_groove():
+    ln = tpu.liners(P)["LinerFront"]
+    b = _b()
+    assert ln.optimalBoundingBox().ZMin < P["z_lap"] - 3
+    assert b.common(ln).Volume < 0.01
+    z, yc = P["z_lap"] - 1.5, P["base_t"] / 2
+    x0 = -P["slot_gap"]
+    for x in (x0 - 1, x0 + P["liner_t"] + 1):   # groove walls on both sides
+        assert b.common(geom.box(x - 0.3, x + 0.3, yc - 0.3, yc + 0.3, z - 0.3, z + 0.3)).Volume > 0.1, x

@@ -6,6 +6,7 @@ from .geom import box, lidframe
 from .legs import CORNERS, leg
 
 FRONT_END = 16.0  # liners start behind the front tower
+GROOVE = 4.0      # front liner stands in a groove this deep in the deck
 
 
 def liners(p):
@@ -14,8 +15,14 @@ def liners(p):
     return {
         "LinerDuct": box(FRONT_END, end, -g, -g + lt, zl, zl + h),
         "LinerLid": lidframe(box(FRONT_END, end, p["lid_t"] + g - lt, p["lid_t"] + g, zl, zl + h), p),
-        "LinerFront": box(-g, -g + lt, -g, p["base_t"] + g, zl, zl + p["front_h"]),
+        "LinerFront": box(-g, -g + lt, -g, p["base_t"] + g, zl - GROOVE, zl + p["front_h"]),
     }
+
+
+def front_groove(p, c=0.2):
+    """Cut from the base: holds the front liner upright when the laptop is out."""
+    g, lt, zl = p["slot_gap"], p["liner_t"], p["z_lap"]
+    return box(-g - c, -g + lt + c, -g - c, p["base_t"] + g + c, zl - GROOVE, zl + 0.01)
 
 
 def feet(p, sole=2.0, wall=2.0, height=8.0):

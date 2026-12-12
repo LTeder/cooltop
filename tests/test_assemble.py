@@ -1,3 +1,5 @@
+import os
+
 import FreeCAD as App
 
 from coolrig import assemble, base, geom, params
@@ -63,7 +65,7 @@ def test_hub_fits_and_drops_in_when_duct_moves():
 
 
 def test_macro_runs_like_the_gui():
-    path = "/Users/logan/Desktop/wip/cooltop/integrated_rig.FCMacro"
+    path = os.path.join(assemble.ROOT, "integrated_rig.FCMacro")
     before = set(App.listDocuments())
     exec(open(path).read(), {"__name__": "__main__", "__file__": path})
     new = set(App.listDocuments()) - before
@@ -71,3 +73,20 @@ def test_macro_runs_like_the_gui():
     doc = App.getDocument(new.pop())
     assert doc.getObject("Base") and doc.getObject("Params")
     App.closeDocument(doc.Name)
+
+
+def test_rules_pass_on_defaults():
+    p = params.derive(D)
+    assemble.parts(p)
+    assert assemble.rule_failures(p) == []
+
+
+def test_rules_flag_short_bolt():
+    p = params.derive(dict(D, bolt_len=12))
+    assemble.parts(p)
+    assert any("bolt" in r for r in assemble.rule_failures(p))
+
+
+def test_rules_flag_steep_leg():
+    p = params.derive(dict(D, leg_fx=-60))
+    assert any("leg" in r for r in assemble.rule_failures(p))

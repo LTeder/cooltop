@@ -1,11 +1,12 @@
 import os
 import shutil
+import tempfile
 
 import FreeCAD as App
 
 from coolrig import assemble, export, params
 
-S = "/private/tmp/claude-501/s/846004866794/scratchpad/export_test"
+S = os.path.join(tempfile.gettempdir(), "coolrig_export_test")
 
 
 def _fresh():

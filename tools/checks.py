@@ -11,13 +11,14 @@ import Part
 
 BED = 270.0          # Snapmaker U1, mm cube
 PETG = 1.27e-3       # g/mm3
+TPU = 1.21e-3        # g/mm3
 INFILL = 0.45        # rough effective density of a printed part
 
 
-def grams(shape, wall=1.2, infill=0.15):
-    """PETG grams: shell of `wall` mm + `infill` share of the rest."""
+def grams(shape, wall=1.2, infill=0.15, density=PETG):
+    """Grams: shell of `wall` mm + `infill` share of the rest."""
     shell = min(shape.Area * wall, shape.Volume)
-    return (shell + infill * max(shape.Volume - shell, 0.0)) * PETG
+    return (shell + infill * max(shape.Volume - shell, 0.0)) * density
 
 
 def overhang_area(shape, max_deg=45, bed_z=0.0, tol=0.3):
@@ -37,10 +38,10 @@ def overhang_area(shape, max_deg=45, bed_z=0.0, tol=0.3):
     return area
 
 
-def fits_bed(shape, bed=BED, margin=3.0):
+def fits_bed(shape, bed=BED, margin=5.0):
     b = shape.optimalBoundingBox()  # BoundBox is loose on lofts
     dims = sorted([b.XLength, b.YLength, b.ZLength])
-    return all(d <= bed - margin for d in dims), dims
+    return all(d <= bed - margin + 0.01 for d in dims), dims
 
 
 def tip_margin(parts, laptop=None, floor_tol=0.5):
@@ -89,20 +90,25 @@ def _hull(pts):
     return lo[:-1] + hi[:-1]  # counter-clockwise
 
 
-def report(parts, refs=(), laptop=None, keepout=()):
+def report(parts, refs=(), laptop=None, keepout=(), materials=None, rules=()):
     """parts: {name: shape}; refs: shapes printed parts must not hit;
-    keepout: shapes (e.g. exhaust zone) nothing may enter. Prints a table, returns ok."""
-    ok, total = True, 0.0
+    keepout: shapes (e.g. exhaust zone) nothing may enter; materials: {name: "TPU"} (default PETG);
+    rules: failure messages from design rules. Prints a table, returns ok."""
+    ok, totals = True, {}
+    materials = materials or {}
     print(f"{'part':16s} {'solids':>6s} {'valid':>5s} {'bbox mm':>18s} {'fits':>4s} {'~g':>5s}")
     for n, s in parts.items():
         fit, dims = fits_bed(s)
-        g = grams(s)
-        total += g
+        mat = materials.get(n, "PETG")
+        g = grams(s, density=TPU if mat == "TPU" else PETG)
+        totals[mat] = totals.get(mat, 0.0) + g
         good = len(s.Solids) == 1 and s.isValid() and fit
         ok &= good
         print(f"{n:16s} {len(s.Solids):6d} {str(s.isValid()):>5s} {'x'.join(f'{d:.0f}' for d in dims):>18s} "
               f"{'yes' if fit else 'NO':>4s} {g:5.0f}{'' if good else '  <-- FIX'}")
-    print(f"total ~{total:.0f} g")
+    print("total " + ", ".join(f"{m} ~{g:.0f} g" for m, g in totals.items()))
+    for r in rules:
+        print(f"rule: {r}  <-- FIX"); ok = False
     for (a, sa), (b, sb) in itertools.combinations(parts.items(), 2):
         v = sa.common(sb).Volume
         if v > 1.0:

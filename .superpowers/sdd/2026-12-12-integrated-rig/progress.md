@@ -48,3 +48,8 @@ Final: minor (deferred): M6 report total counts TPU at PETG density
 Final: minor (deferred): M7 hard-coded project path in assemble.py, make_integrated.py, tests/run_tests.py
 Final: minor (deferred): M8 LinerFront has nothing holding it when the laptop is out
 Final: Ruling: kept this ledger instead of deleting the workspace — no git history exists to replace it — cost: none.
+Minors (user asked to fix): fixed M4 bed limit 265 — test_bed_limit_is_265 RED→GREEN, suite 62/62
+Minors: fixed M5 bolt-length + leg-angle rules in the build report — test_rules_* RED→GREEN, suite 62/62
+Minors: fixed M6 totals split PETG/TPU (TPU 1.21 g/cm3) — test_report_totals_by_material RED→GREEN, suite 62/62
+Minors: fixed M7 paths relative to the files — test_no_hard_coded_project_path RED→GREEN, suite 62/62
+Minors: fixed M8 front liner stands in a 4 mm deck groove — test_front_liner_sits_in_groove RED→GREEN, suite 62/62

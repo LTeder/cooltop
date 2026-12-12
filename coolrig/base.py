@@ -4,7 +4,7 @@ import math
 import Part
 from FreeCAD import Vector as V
 
-from . import duct, fasteners, legs
+from . import duct, fasteners, legs, tpu
 from .geom import box, cut, footprint, fuse, lid_dirs, lid_point, lidframe, prism, vcyl
 
 BEAM_H = 30.0   # beam depth below the deck top
@@ -224,4 +224,4 @@ def base(p):
     s = fuse([body(p), fan] + dm + hub + so)
     zl = p["z_lap"]
     keep_clear = _laptop_clear(p, zl, zl + 400, g)   # nothing added may enter the slot
-    return cut(s, fan_holes + dm_holes + hub_holes + so_holes + _ties(p) + keep_clear)
+    return cut(s, fan_holes + dm_holes + hub_holes + so_holes + _ties(p) + keep_clear + [tpu.front_groove(p)])
