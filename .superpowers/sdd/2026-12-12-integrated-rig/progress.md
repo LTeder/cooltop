@@ -21,3 +21,7 @@ Task 6: Ruling: noz_h default 40 (was 30) so the nozzle's inner walls stay <=45 
 Task 6: Ruling: lid towers continue the slot's lid-side wall; socket is a U open toward the laptop, 2 horizontal M3 bolts per tower through the socket's outer wall into nuts in the tower web — cost: none.
 Task 6: Ruling: overhang regression cap set at 35000 mm2 (measured 30142, mostly the deck underside) — cost: none; reported to user.
 Task 6: complete (tests: TESTS=test_base freecadcmd tests/run_tests.py → 9 passed, 0 failed). Visual: blocky, legs look thin — revisit in Task 9 step 4.
+Task 7: Ruling: socket's plate opening cut to max(socket_d, rim_h) so the tower plate doesn't collide with the 25 mm slot wall — fixed alongside the tests rather than after a red run — cost: none.
+Task 7: Ruling: LinerFront covers only the base's front face (the tooth fills the V), liners start at x=16 behind the front tower; foot caps have a 2 mm sole, so the rig stands 2 mm higher on them — cost: none.
+Task 7: complete (tests: TESTS=test_towers_tpu,test_base freecadcmd tests/run_tests.py → 15 passed, 0 failed)
+Task 8: Ruling: assemble.check(p, parts) -> bool is separate from build() so extreme-value tests run on param dicts without documents — cost: none.

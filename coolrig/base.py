@@ -137,7 +137,8 @@ def _hub(p):
            box(x0 - w, x1 + w, y1, y1 + w, zl - 1, top),              # inner wall
            box(x0 - w, x0, y0, y1 + w, zl - 1, top)]                  # end wall
     add += [vcyl(x, y, zl - 1, zl + 12, 6) for x, y in ((182, y0 + 12), (190, y1 - 8), (198, y0 + 12))]
-    holes = [box(x0 + p["hub_l"] / 2 - 11, x0 + p["hub_l"] / 2 + 11, y0 - 1, y0 + w + 1, zl + 4, top + 1),  # knob
+    pocket = box(x0, x1, y0 + w, y1, zl, zl + p["hub_h"] + 2)   # keep clear even if a pedestal lands here
+    holes = [pocket, box(x0 + p["hub_l"] / 2 - 11, x0 + p["hub_l"] / 2 + 11, y0 - 1, y0 + w + 1, zl + 4, top + 1),  # knob
              box(x0 - w - 1, x0 + 1, (y0 + y1) / 2 - 5, (y0 + y1) / 2 + 5, zl + 3, top + 1)]          # cable
     return add, holes
 

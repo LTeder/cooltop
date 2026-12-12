@@ -1,0 +1,71 @@
+import FreeCAD as App
+
+from coolrig import assemble, geom, params
+
+D = params.defaults()
+
+
+def _ok(**kw):
+    p = params.derive(dict(D, **kw))
+    return assemble.check(p, assemble.parts(p))
+
+
+def test_all_parts_pass_checks():
+    assert _ok()
+
+
+def test_part_names_and_materials():
+    ps = assemble.parts(params.derive(D))
+    want = {"Base", "LidTowerA", "LidTowerB", "Duct", "LinerDuct", "LinerLid", "LinerFront",
+            "Foot0", "Foot1", "Foot2", "Foot3"}
+    assert set(ps) == want, set(ps) ^ want
+    assert ps["Base"][1] == "PETG" and ps["Foot0"][1] == "TPU"
+
+
+def test_rebuild_keeps_edits_no_duplicates():
+    doc = assemble.build(None)
+    n = len(doc.Objects)
+    v0 = doc.getObject("Base").Shape.Volume
+    sh = doc.getObject("Params")
+    sh.set(sh.getCellFromAlias("leg_bow"), "12")
+    doc.recompute()
+    assemble.build(doc)
+    assert len(doc.Objects) == n, (len(doc.Objects), n)
+    assert float(sh.get(sh.getCellFromAlias("leg_bow"))) == 12
+    assert abs(doc.getObject("Base").Shape.Volume - v0) > 1
+    App.closeDocument(doc.Name)
+
+
+def test_lid_deg_extremes():
+    assert _ok(lid_deg=5)
+    assert _ok(lid_deg=10)
+
+
+def test_measured_laptop_range():
+    for kw in (dict(base_t=17), dict(base_t=22), dict(lid_t=5), dict(lid_t=8)):
+        assert _ok(**kw), kw
+
+
+def test_duct_moves():
+    for kw in (dict(duct_cx=130), dict(duct_cx=170), dict(duct_cz=160), dict(duct_cz=200)):
+        assert _ok(**kw), kw
+
+
+def test_hub_pocket_clear_when_duct_moves():
+    for cx in (130, 150, 170):
+        p = params.derive(dict(D, duct_cx=cx))
+        b = assemble.parts(p)["Base"][0]
+        x0 = p["hub_x"]
+        probe = geom.box(x0 + 2, x0 + p["hub_l"] - 2, -56, -22, p["z_lap"] + 1, p["z_lap"] + p["hub_h"] - 5)
+        assert b.common(probe).Volume < 1, (cx, b.common(probe).Volume)
+
+
+def test_macro_runs_like_the_gui():
+    path = "/Users/logan/Desktop/wip/cooltop/integrated_rig.FCMacro"
+    before = set(App.listDocuments())
+    exec(open(path).read(), {"__name__": "__main__", "__file__": path})
+    new = set(App.listDocuments()) - before
+    assert len(new) == 1, new
+    doc = App.getDocument(new.pop())
+    assert doc.getObject("Base") and doc.getObject("Params")
+    App.closeDocument(doc.Name)

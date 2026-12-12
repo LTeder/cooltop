@@ -1,0 +1,33 @@
+# Integrated laptop cooling rig (layout 1: one-piece base) for FreeCAD 26+.
+# Run: Macro > Macros... > Execute. Edit values in the Params sheet, then run this macro
+# again: it rebuilds every part from the sheet and keeps your edits.
+# Legs and slot settings are at the top of the sheet; leg shapes live in coolrig/legs.py.
+#
+# Axes: X = laptop depth (front edge at 0, hinge at lap_d)
+#       Y = thickness (bottom panel at 0, lid side is +Y, duct is -Y)
+#       Z = up (laptop stands on its side edge at z_lap)
+import importlib
+import os
+import sys
+
+import FreeCAD as App
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import coolrig  # noqa: E402
+
+for m in ("params", "geom", "fasteners", "duct", "legs", "base", "towers", "tpu", "assemble"):
+    importlib.reload(importlib.import_module("coolrig." + m))  # pick up edits without restarting FreeCAD
+
+from coolrig import assemble  # noqa: E402
+
+doc = App.ActiveDocument
+if doc is None or doc.getObject("Params") is None or doc.getObject("PrintedPETG") is None:
+    doc = None
+doc = assemble.build(doc)
+if App.GuiUp:
+    import FreeCADGui as Gui
+    Gui.activeDocument().activeView().viewIsometric()
+    Gui.SendMsgToActiveView("ViewFit")
