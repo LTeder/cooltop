@@ -25,3 +25,5 @@ Task 7: Ruling: socket's plate opening cut to max(socket_d, rim_h) so the tower 
 Task 7: Ruling: LinerFront covers only the base's front face (the tooth fills the V), liners start at x=16 behind the front tower; foot caps have a 2 mm sole, so the rig stands 2 mm higher on them — cost: none.
 Task 7: complete (tests: TESTS=test_towers_tpu,test_base freecadcmd tests/run_tests.py → 15 passed, 0 failed)
 Task 8: Ruling: assemble.check(p, parts) -> bool is separate from build() so extreme-value tests run on param dicts without documents — cost: none.
+Task 8: Ruling: base cuts the hub pocket after fusing, so a pedestal moved into it (duct_cx +20) gets notched instead of filling the pocket; hub then slides in from its open +X end — cost: pedestal rib above the hub is notched.
+Task 8: complete (tests: TESTS=test_assemble freecadcmd tests/run_tests.py → 8 passed, 0 failed)
