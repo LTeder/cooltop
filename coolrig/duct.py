@@ -5,8 +5,9 @@ from FreeCAD import Vector as V
 from . import fasteners
 from .geom import box, cut, fuse
 
-TAB_T, TAB_L, TAB_W = 6.0, 14.0, 16.0
-NUT_SEAT = 7.0          # nut pocket depth below the mating face
+LUG_T, LUG_H, LUG_W = 6.0, 16.0, 12.0  # lugs stick out sideways at the lower back corners, flush with the back face
+NUT_SEAT = 7.0          # nut pocket depth behind the mating face
+CABLE = (10.0, 8.0)     # fan cable exit in the bottom wall, open to the -X side: length (Y), width (X)
 FAN_HEAD = (8.5, 1.2)   # fan screw head counterbore: diameter, depth
 
 
@@ -25,10 +26,16 @@ def _taper(p, grow, y0, y1):
     return Part.makeLoft([a, b], True, True)
 
 
-def pedestal_xy(p):
-    y = p["y_back"] - TAB_L / 2
-    dx = p["duct_iw"] / 2 - TAB_W / 2 + p["wall"]
-    return [(p["duct_cx"] - dx, y), (p["duct_cx"] + dx, y)]
+def lug_bolts(p):
+    """(x, z) of the two horizontal lug bolts; they run along +Y from the back face."""
+    half = p["duct_iw"] / 2 + p["wall"] + LUG_W / 2
+    z = p["duct_bot"] + LUG_H / 2
+    return [(p["duct_cx"] - half, z), (p["duct_cx"] + half, z)]
+
+
+def cable_y(p):
+    """Start of the fan cable exit along Y (toward the mouth, clear of the lug posts)."""
+    return p["y_plate"] + 20
 
 
 def duct(p):
@@ -42,9 +49,8 @@ def duct(p):
         box(cx - p["mouth_w"] / 2 - lip, cx + p["mouth_w"] / 2 + lip, p["y_mouth"] - w, p["y_mouth"],
             cz - p["mouth_h"] / 2 - lip, cz + p["mouth_h"] / 2 + lip),           # foam flange
     ]
-    for x, y in pedestal_xy(p):
-        solid.append(box(x - TAB_W / 2, x + TAB_W / 2, p["y_back"] - TAB_L, p["y_back"] + 0.5,
-                         oz0, oz0 + TAB_T))
+    for x, z in lug_bolts(p):
+        solid.append(box(x - LUG_W / 2 - 0.5, x + LUG_W / 2 + 0.5, p["y_back"], p["y_back"] + LUG_T, oz0, oz0 + LUG_H))
     holes = [
         box(cx - p["duct_iw"] / 2, cx + p["duct_iw"] / 2, p["y_plate"], p["y_trans"] + 0.01,
             cz - p["duct_ih"] / 2, cz + p["duct_ih"] / 2),
@@ -58,7 +64,9 @@ def duct(p):
                 at = V(cx + sx * h, p["y_back"] - 1, fz + sz * h)
                 holes.append(Part.makeCylinder(p["screw_d"] / 2, w + 2, at, V(0, 1, 0)))
                 holes.append(Part.makeCylinder(FAN_HEAD[0] / 2, FAN_HEAD[1] + 1, at, V(0, 1, 0)))
-    for x, y in pedestal_xy(p):
-        holes.append(fasteners.bolt_hole(p, x, y, oz0 - 1, oz0 + TAB_T + 1))
-        fasteners.joint("duct tab", TAB_T + NUT_SEAT)
+    for x, z in lug_bolts(p):
+        holes.append(Part.makeCylinder(p["bolt_hole"] / 2, LUG_T + 2, V(x, p["y_back"] - 1, z), V(0, 1, 0)))
+        fasteners.joint("duct lug", LUG_T + NUT_SEAT)
+    yc = cable_y(p)
+    holes.append(box(ox0 - 1, ox0 + w + CABLE[1], yc, yc + CABLE[0], oz0 - 1, oz0 + w + 0.01))  # fan cables out
     return cut(fuse(solid), holes)

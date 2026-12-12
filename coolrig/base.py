@@ -109,60 +109,97 @@ def _gap_fan(p):
     return fuse([outer, flange] + bosses), [cav] + pilots
 
 
+SOCKET_WALL = 5.0  # tower socket outer wall
+RIB_W = 12.0       # duct pedestal rib width
+
+
 def _duct_mounts(p):
-    """Pedestals the duct tabs bolt onto, with side-entry nut pockets."""
+    """Ribs under the duct's bottom edges, plus a post beside each lug; lug bolts run +Y into nuts dropped in from the top."""
     _, _, d = _s(p)
     zl, zt = p["z_lap"], p["duct_bot"]
+    face = p["y_back"] + duct.LUG_T
+    r = p["nut_af"] / math.sqrt(3)
+    lw = duct.LUG_W
     add, holes = [], []
-    for x, y in duct.pedestal_xy(p):
-        add += [box(x - 5, x + 5, DUCT_Y, -d + 1, p["deck_z"], zl),              # floor strip to the deck
-                box(x - 5, x + 5, DUCT_Y, -d - 4, zl - 1, zt),                    # upright rib
-                box(x - 10, x + 10, DUCT_Y, y + 12, zt - 16, zt)]                 # pad under the tab
-        zn = zt - duct.NUT_SEAT - p["nut_t"]
-        holes += [fasteners.bolt_hole(p, x, y, zn - 8, zt + 1),
-                  fasteners.nut_pocket(p, x, y, zn, slide=y - DUCT_Y + 1)]
+    for x, zb in duct.lug_bolts(p):
+        inward = 1 if x < p["duct_cx"] else -1
+        xa, xb = sorted((x - inward * lw / 2, x + inward * (lw / 2 + 6)))   # under the lug + 6 mm under the duct
+        add += [box(xa, xb, DUCT_Y, -d + 1, p["deck_z"], zl),               # floor strip to the deck
+                box(xa, xb, face, -d - 4, zl - 1, zt),                      # rib under the duct edge
+                box(x - lw / 2, x + lw / 2, face, face + duct.NUT_SEAT + p["nut_t"] + 5, zt - 1, zt + duct.LUG_H)]  # post
+        yn = face + duct.NUT_SEAT
+        holes += [Part.makeCylinder(p["bolt_hole"] / 2, duct.NUT_SEAT + p["nut_t"] + 4, V(x, face - 0.5, zb), V(0, 1, 0)),
+                  box(x - r, x + r, yn, yn + p["nut_t"], zb - p["nut_af"] / 2, zt + duct.LUG_H + 1)]  # nut drops in
     return add, holes
 
 
+def hub_x0(p):
+    return p["duct_cx"] + p["hub_dx"] - p["hub_l"] / 2
+
+
+def _hub_y(p):
+    y0 = DUCT_Y + EDGE_W
+    return y0, y0 + p["wall"] + p["hub_w"] + 2 * p["clear"]
+
+
+def barrel_anchor_xy(p):
+    """Zip-tie slot pair through the hub floor, just past its cable end: strain relief for the 12 V lead."""
+    y0, y1 = _hub_y(p)
+    x = hub_x0(p) - p["wall"] - 6
+    return [(x, y0 + 8), (x, y1 - 6)]
+
+
 def _hub(p):
-    """Tray for the fan hub on the duct side, knob window facing -Y, cable pegs past its port end."""
+    """Tray for the fan hub between the duct pedestals; knob window facing -Y, ports end open (+X)."""
     _, _, d = _s(p)
     zl, zd, w = p["z_lap"], p["deck_z"], p["wall"]
-    x0, x1 = p["hub_x"], p["hub_x"] + p["hub_l"]
-    y0 = DUCT_Y + EDGE_W                 # -62
-    y1 = y0 + w + p["hub_w"] + 2 * p["clear"]
+    x0 = hub_x0(p)
+    x1 = x0 + p["hub_l"]
+    y0, y1 = _hub_y(p)
+    xs = [x for x, _ in duct.lug_bolts(p)]
     top = zl + p["hub_h"] - 4
-    add = [box(x0 - w, 200, y0, -d + 1, zd, zl),                      # floor
+    add = [box(xs[0], xs[1], y0, -d + 1, zd, zl),                     # floor between the pedestals
            box(x0 - w, x1 + w, y0, y0 + w, zl - 1, top),              # outer wall (knob side)
            box(x0 - w, x1 + w, y1, y1 + w, zl - 1, top),              # inner wall
-           box(x0 - w, x0, y0, y1 + w, zl - 1, top)]                  # end wall
-    add += [vcyl(x, y, zl - 1, zl + 12, 6) for x, y in ((182, y0 + 12), (190, y1 - 8), (198, y0 + 12))]
-    pocket = box(x0, x1, y0 + w, y1, zl, zl + p["hub_h"] + 2)   # keep clear even if a pedestal lands here
-    holes = [pocket, box(x0 + p["hub_l"] / 2 - 11, x0 + p["hub_l"] / 2 + 11, y0 - 1, y0 + w + 1, zl + 4, top + 1),  # knob
-             box(x0 - w - 1, x0 + 1, (y0 + y1) / 2 - 5, (y0 + y1) / 2 + 5, zl + 3, top + 1)]          # cable
+           box(x0 - w, x0, y0, y1 + w, zl - 1, top)]                  # cable end wall
+    yc = (y0 + y1) / 2
+    holes = [box(x0, x1, y0 + w, y1, zl, p["duct_bot"] - 0.5),       # pocket + drop-in column stay clear
+             box(x0 + p["hub_l"] / 2 - 11, x0 + p["hub_l"] / 2 + 11, y0 - 1, y0 + w + 1, zl + 4, top + 1),  # knob
+             box(x0 - w - 1, x0 + 1, yc - 5, yc + 5, zl + 3, top + 1)]                                      # cable
+    holes += [box(x - 1.75, x + 1.75, y - 1.6, y + 1.6, zd - 1, zl + 1) for x, y in barrel_anchor_xy(p)]
     return add, holes
 
 
 def socket_frames(p):
-    v0 = p["lid_t"] + p["slot_gap"]
+    v0 = p["lid_t"] + p["slot_gap"] + p["rim_t"]   # towers stand behind the slot wall
     return [{"u": u, "v": v0, "z": p["z_lap"]} for u in (p["tower_ua"], p["tower_ub"])]
+
+
+def socket_bolt_z(p):
+    return [p["z_lap"] + 5, p["z_lap"] + p["socket_d"] - 5]
 
 
 def _sockets(p):
     c, w, tw, tt, web = p["clear"], p["wall"], p["tower_w"], p["tower_t"], p["tower_web"]
-    zl, sd = p["z_lap"], p["socket_d"]
+    _, _, d = _s(p)
+    zl, zd, sd = p["z_lap"], p["deck_z"], p["socket_d"]
     add, holes = [], []
     for f in socket_frames(p):
         u, v0 = f["u"], f["v"]
         uc = u + tw / 2
-        vo = v0 + tt + web + c + w      # outer face of the socket
-        add.append(lidframe(box(u - w - c, u + tw + w + c, v0, vo, p["deck_z"], zl + sd), p))
-        holes += [lidframe(box(u - c, u + tw + c, v0 - 1, v0 + tt + c, zl, zl + max(sd, p["rim_h"]) + 1), p),
+        vo = v0 + tt + web + c + SOCKET_WALL      # outer face of the socket
+        ua, ub = u - w - c, u + tw + w + c
+        add.append(lidframe(box(ua, ub, v0, vo, zd, zl + sd), p))
+        vb = p["lid_t"] + d                         # lid-side beam outer edge
+        g = [V(ua, vb, zd + 0.01), V(ua, vo, zd + 0.01), V(ua, vb, zd - (vo - vb))]
+        add.append(lidframe(Part.Face(Part.makePolygon(g + [g[0]])).extrude(V(ub - ua, 0, 0)), p))  # 45 deg gusset
+        holes += [lidframe(box(u - c, u + tw + c, v0, v0 + tt + c, zl, zl + sd + 1), p),
                   lidframe(box(uc - tt / 2 - c, uc + tt / 2 + c, v0 + tt - 1, v0 + tt + web + c, zl, zl + sd + 1), p)]
-        for zz in (zl + 6, zl + sd - 6):
-            hole = Part.makeCylinder(p["bolt_hole"] / 2, w + c + 14, V(uc, vo + 1, zz), V(0, -1, 0))
+        for zz in socket_bolt_z(p):
+            hole = Part.makeCylinder(p["bolt_hole"] / 2, SOCKET_WALL + c + duct.NUT_SEAT + p["nut_t"] + 6,
+                                     V(uc, vo + 1, zz), V(0, -1, 0))
             holes.append(lidframe(hole, p))
-            fasteners.joint("tower socket", w + c + duct.NUT_SEAT)
+            fasteners.joint("tower socket", SOCKET_WALL + c / 2 + duct.NUT_SEAT)
     return add, holes
 
 
@@ -174,7 +211,7 @@ def _ties(p):
         out += [box(x, x + 3.5, DUCT_Y + 1.5, DUCT_Y + 4.5, zl - BEAM_H - 1, zl + 1),
                 box(x, x + 3.5, DUCT_Y + EDGE_W - 4.5, DUCT_Y + EDGE_W - 1.5, zl - BEAM_H - 1, zl + 1)]
     for y in (-30, -14):
-        out.append(box(4, 7, y, y + 3.5, zl - BEAM_H - 1, zl - 7))
+        out.append(box(4, 7, y, y + 3.5, zl - BEAM_H - 1, zl + 1))  # through, so a tie can loop
     return out
 
 

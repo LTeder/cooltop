@@ -70,3 +70,15 @@ def test_legs_merge_into_body():
     s = base.body(P)
     for x, y in ((20, -80), (230, 112)):
         assert s.isInside(V(x, y, 1), 0.01, True)  # feet are part of the one solid
+
+
+def test_front_tie_slots_open_on_top():
+    for y in (-30, -14):
+        probe = geom.box(4.5, 6.5, y + 0.5, y + 3, P["z_lap"] - 20, P["z_lap"] + 0.5)
+        assert _base().common(probe).Volume < 0.01, y
+
+
+def test_barrel_anchor_through_floor():
+    for x, y in base.barrel_anchor_xy(P):
+        probe = geom.vcyl(x, y, P["deck_z"] - 1, P["z_lap"] + 1, 1.5)
+        assert _base().common(probe).Volume < 0.01, (x, y)

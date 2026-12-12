@@ -29,3 +29,22 @@ Task 8: Ruling: base cuts the hub pocket after fusing, so a pedestal moved into 
 Task 8: complete (tests: TESTS=test_assemble freecadcmd tests/run_tests.py → 8 passed, 0 failed)
 Task 9: Ruling: thicker default legs (top 34x22, knee 18x14, foot 26x19; were 26x15/13x9.5/20x14) and deck clipped at the front tower — legs read as sticks and stiffness is the user's first priority; base was 265 mm long, at the bed limit — cost: ~+20 g.
 Task 9: complete (tests: freecadcmd tests/run_tests.py → 44 passed, 0 failed; make_integrated.py → CHECKS OK, 11 STLs solid, FCStd reopens clean). PETG ~720 g vs 500 soft target; tip 19.9 deg.
+Final review: opus reviewer. Fix pass: C1 duct cable exit, I1 duct print-flat lugs, I2 hub follows duct, I3 cable/strain relief, I4 tower socket stiffness, I5 export keeps saved sheet; M1/M2/M3 re-graded Important (wrong print notes waste a print).
+Final: Ruling: socket_d default 30 (spec said ~20), bolts 20 mm apart — reviewer I4, stiffness is priority 1 — cost: towers 10 mm deeper in the base.
+Final: Ruling: hub_x param replaced by hub_dx (offset from duct_cx, default 0); hub sits between the duct pedestals and moves with the duct — reviewer I2 — cost: hub position is no longer absolute.
+Final: Ruling: duct lugs are downward extensions of the back plate (flush), horizontal M3 bolts into nut slots dropped in from the pedestal rib tops — reviewer I1 — cost: nut must be dropped in before seating the duct.
+Final: Ruling: duct lugs stick out sideways (±X) at the lower back corners, flush with the back face, bolting into posts beside the duct; ribs under the duct's bottom edges carry it — hanging lugs made the duct 276 mm tall (bed 265) — cost: duct 32 mm wider.
+Final: Ruling: LUG_W 12 (was 16) so the +X lug/post stays out of the exhaust zone when duct_cx = 170 — cost: 2.8 mm walls beside the nut slot.
+Final: fixed C1 duct cable exit — test_duct_has_cable_exit RED→GREEN, suite 55/55
+Final: fixed I1 duct prints flat — test_duct_prints_flat_on_back, test_lugs_flush_with_back_face RED→GREEN, suite 55/55
+Final: fixed I2 hub follows duct, drop-in column clear — test_hub_fits_and_drops_in_when_duct_moves RED→GREEN, suite 55/55
+Final: fixed I3 front ties through, barrel anchor — test_front_tie_slots_open_on_top, test_barrel_anchor_through_floor RED→GREEN, suite 55/55
+Final: fixed I4 closed socket, gusset, bolts 20 apart, lip backs lid — test_socket_inner_wall_kept, test_socket_has_gusset, test_socket_bolts_spread RED→GREEN, suite 55/55
+Final: fixed I5 export keeps saved sheet — test_export_uses_saved_sheet, test_export_creates_file_when_missing RED→GREEN, suite 55/55
+Final: fixed M1/M2/M3 (re-graded) print notes — test_print_notes RED→GREEN, suite 55/55
+Final: minor (deferred): M4 fits_bed allows 267 mm, spec says 265 (duct is exactly 265)
+Final: minor (deferred): M5 bolt-length and leg-angle rules only in tests, not in the build report
+Final: minor (deferred): M6 report total counts TPU at PETG density
+Final: minor (deferred): M7 hard-coded project path in assemble.py, make_integrated.py, tests/run_tests.py
+Final: minor (deferred): M8 LinerFront has nothing holding it when the laptop is out
+Final: Ruling: kept this ledger instead of deleting the workspace — no git history exists to replace it — cost: none.

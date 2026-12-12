@@ -7,7 +7,7 @@ from coolrig import params
 
 def test_defaults_have_spec_values():
     d = params.defaults()
-    want = dict(lid_deg=7, liner_t=1.5, bolt_len=20, nut_af=5.6, socket_d=20, post_frac=0.6)
+    want = dict(lid_deg=7, liner_t=1.5, bolt_len=20, nut_af=5.6, socket_d=30, post_frac=0.6)
     for k, v in want.items():
         assert d[k] == v, (k, d[k])
 

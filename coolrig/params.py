@@ -51,7 +51,7 @@ PARAMS = [
     ("tower_w", 22, "tower width"),
     ("tower_t", 8, "tower plate thickness"),
     ("tower_web", 23, "web depth at the root"),
-    ("socket_d", 20, "socket depth in the base"),
+    ("socket_d", 30, "socket depth in the base"),
     ("Gap fan, 92mm",),
     ("fan92", 92, "fan size"),
     ("fan92_t", 14, "fan thickness"),
@@ -78,7 +78,7 @@ PARAMS = [
     ("hub_l", 69, "hub length"),
     ("hub_w", 41, "hub width"),
     ("hub_h", 18, "hub height"),
-    ("hub_x", 102, "hub start, x"),
+    ("hub_dx", 0, "hub offset from the duct centre, x (it sits between the duct pedestals)"),
 ]
 
 

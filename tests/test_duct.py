@@ -23,8 +23,9 @@ def test_duct_valid_single_solid():
 
 def test_duct_matches_original_envelope():
     a, b = duct.duct(P).BoundBox, _orig_duct_bbox()
-    for k in ("XMin", "XMax", "ZMin", "ZMax", "YMax"):
+    for k in ("ZMin", "ZMax", "YMax", "YMin"):
         assert abs(getattr(a, k) - getattr(b, k)) < 1, (k, getattr(a, k), getattr(b, k))
+    assert abs(a.XMin - (P["duct_cx"] - P["duct_iw"] / 2 - P["wall"] - duct.LUG_W - 0.5)) < 1  # lugs stick out sideways
 
 
 def test_fan_screw_heads_counterbored():
@@ -39,12 +40,29 @@ def test_duct_joints_fit_bolt():
     fasteners.reset()
     duct.duct(P)
     js = fasteners.joints()
-    assert len(js) == 2, js
+    assert len(js) == 2 and all(j["name"] == "duct lug" for j in js), js
     for j in js:
         assert j["clamp"] + P["nut_t"] <= P["bolt_len"], j
 
 
-def test_pedestals_under_tabs():
+def test_lugs_flush_with_back_face():
     s = duct.duct(P)
-    for x, y in duct.pedestal_xy(P):
-        assert s.isInside(V(x + 4, y, P["duct_bot"] + 1), 0.01, True)  # tab material next to the hole
+    for x, z in duct.lug_bolts(P):
+        assert s.isInside(V(x + 5, P["y_back"] + 1, z), 0.01, True)  # lug material beside the bolt
+        assert P["duct_bot"] < z < P["duct_bot"] + duct.LUG_H
+
+
+def test_duct_prints_flat_on_back():
+    s = duct.duct(P)
+    assert abs(s.optimalBoundingBox().YMin - P["y_back"]) < 0.01
+    flat = sum(f.Area for f in s.Faces if f.Surface.TypeId == "Part::GeomPlane"
+               and abs(f.BoundBox.YMax - P["y_back"]) < 0.01 and abs(f.BoundBox.YMin - P["y_back"]) < 0.01)
+    assert flat > 10000, flat
+
+
+def test_duct_has_cable_exit():
+    s = duct.duct(P)
+    ox0, oz0, w = P["duct_cx"] - P["duct_iw"] / 2 - P["wall"], P["duct_bot"], P["wall"]
+    y = duct.cable_y(P) + 5
+    probe = geom.box(ox0 - 2, ox0 + w + 2, y - 1, y + 1, oz0 + 0.5, oz0 + w - 0.5)
+    assert s.common(probe).Volume < 0.01, s.common(probe).Volume

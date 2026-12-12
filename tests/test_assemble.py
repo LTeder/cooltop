@@ -1,6 +1,6 @@
 import FreeCAD as App
 
-from coolrig import assemble, geom, params
+from coolrig import assemble, base, geom, params
 
 D = params.defaults()
 
@@ -51,13 +51,15 @@ def test_duct_moves():
         assert _ok(**kw), kw
 
 
-def test_hub_pocket_clear_when_duct_moves():
+def test_hub_fits_and_drops_in_when_duct_moves():
     for cx in (130, 150, 170):
         p = params.derive(dict(D, duct_cx=cx))
         b = assemble.parts(p)["Base"][0]
-        x0 = p["hub_x"]
-        probe = geom.box(x0 + 2, x0 + p["hub_l"] - 2, -56, -22, p["z_lap"] + 1, p["z_lap"] + p["hub_h"] - 5)
-        assert b.common(probe).Volume < 1, (cx, b.common(probe).Volume)
+        x0, x1 = base.hub_x0(p), base.hub_x0(p) + p["hub_l"]
+        pocket = geom.box(x0 + 1, x1 - 1, -57, -20, p["z_lap"] + 0.5, p["duct_bot"] - 1)
+        assert b.common(pocket).Volume < 1, (cx, b.common(pocket).Volume)  # pocket + drop-in column
+        ports = geom.box(x1, x1 + 12, -57, -20, p["z_lap"] + 0.5, p["z_lap"] + p["hub_h"])
+        assert b.common(ports).Volume < 1, (cx, "port end")
 
 
 def test_macro_runs_like_the_gui():
