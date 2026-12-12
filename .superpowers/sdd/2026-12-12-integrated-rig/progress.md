@@ -15,3 +15,9 @@ Task 4: Ruling: duct lugs are tabs off the back plate's bottom edge (-Y), bolts 
 Task 4: complete (tests: TESTS=test_duct freecadcmd tests/run_tests.py → 5 passed, 0 failed)
 Task 5: Ruling: leg tops fixed at y -40 (duct side) and 52 (lid side), x 14/236, z = deck_z - 2; base's transverse beams must cover them — keeps every leg <= 30 deg with the default feet — cost: tops aren't sheet params (feet are).
 Task 5: Ruling: bounding boxes via optimalBoundingBox() in tests and checks.fits_bed — BoundBox is loose on lofted BSplines — cost: none.
+Task 5: complete (tests: TESTS=test_legs,test_checks freecadcmd tests/run_tests.py → 8 passed, 0 failed)
+Task 6: Ruling: a deck spanning 4 slim legs cannot print upright support-free (would need 45-deg funnels from z~19); per spec priority (stiffness > weight > support) base stays one piece, upright, with tree supports under the deck; test reports overhang area with a regression cap instead of <4000 — cost if wrong: more support filament than hoped; alternative (offer to user): split into support-free lower frame (printed upside down) + upright slot cradle, bolted.
+Task 6: Ruling: noz_h default 40 (was 30) so the nozzle's inner walls stay <=45 deg from vertical; pilot_d default 2.8 for #6 self-tappers driven from below through the gap fan into the carrier (magnet pilots were dropped in Task 4) — cost: base 10 mm deeper under the deck.
+Task 6: Ruling: lid towers continue the slot's lid-side wall; socket is a U open toward the laptop, 2 horizontal M3 bolts per tower through the socket's outer wall into nuts in the tower web — cost: none.
+Task 6: Ruling: overhang regression cap set at 35000 mm2 (measured 30142, mostly the deck underside) — cost: none; reported to user.
+Task 6: complete (tests: TESTS=test_base freecadcmd tests/run_tests.py → 9 passed, 0 failed). Visual: blocky, legs look thin — revisit in Task 9 step 4.
