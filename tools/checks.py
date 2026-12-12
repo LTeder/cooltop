@@ -38,7 +38,7 @@ def overhang_area(shape, max_deg=45, bed_z=0.0, tol=0.3):
 
 
 def fits_bed(shape, bed=BED, margin=3.0):
-    b = shape.BoundBox
+    b = shape.optimalBoundingBox()  # BoundBox is loose on lofts
     dims = sorted([b.XLength, b.YLength, b.ZLength])
     return all(d <= bed - margin for d in dims), dims
 
