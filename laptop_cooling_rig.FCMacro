@@ -224,11 +224,23 @@ PRINTED = ["Base", "GapNozzle", "Duct", "DuctStand", "FrontSupport", "RearSuppor
 REFS = ["Ref_LaptopBase", "Ref_LaptopLid", "Ref_Fan120A", "Ref_Fan120B", "Ref_Fan92"]
 
 _IDENT = re.compile(r"\b[A-Za-z_]\w*\b")
+# Aliases hidden by a Sheet attribute (e.g. "clear" -> Sheet.clear()) are
+# referenced by cell address instead; filled in by build().
+SHADOWED = {}
+
+
+def _sub(expr, prefix):
+    def rep(m):
+        n = m.group(0)
+        if n in SHADOWED:
+            return prefix + SHADOWED[n]
+        return prefix + n if n in ALIASES else n
+    return _IDENT.sub(rep, str(expr))
 
 
 def fx(expr):
     """Spec expression -> FreeCAD expression bound to the Params sheet."""
-    return _IDENT.sub(lambda m: "Params." + m.group(0) if m.group(0) in ALIASES else m.group(0), str(expr))
+    return _sub(expr, "Params.")
 
 
 def build():
@@ -236,6 +248,9 @@ def build():
 
     doc = App.newDocument("CoolingRig")
     sheet = doc.addObject("Spreadsheet::Sheet", "Params")
+    SHADOWED.clear()
+    SHADOWED.update({p[0]: f"B{i}" for i, p in enumerate(PARAMS, 1)
+                     if len(p) > 1 and hasattr(sheet, p[0])})
     row = 1
     for p in PARAMS:
         if len(p) == 1:
@@ -244,7 +259,10 @@ def build():
         else:
             alias, val, note = p
             sheet.set(f"A{row}", alias)
-            sheet.set(f"B{row}", str(val))
+            val = str(val)
+            if val.startswith("="):
+                val = "=" + _sub(val[1:], "")
+            sheet.set(f"B{row}", val)
             sheet.setAlias(f"B{row}", alias)
             if note:
                 sheet.set(f"C{row}", note)
