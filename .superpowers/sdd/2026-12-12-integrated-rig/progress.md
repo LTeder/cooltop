@@ -9,3 +9,6 @@ Task 1: complete (tests: TESTS=test_checks freecadcmd tests/run_tests.py → 4 p
 Task 2: Ruling: runner now reports module import errors as failures (it died silently) — cost: none.
 Task 2: complete (tests: TESTS=test_params freecadcmd tests/run_tests.py → 3 passed, 0 failed)
 Task 3: Ruling: fasteners helpers take p first (fasteners.bolt_hole(p, x, y, z0, z1) etc.) — sizes live in p — cost: none.
+Task 3: complete (tests: TESTS=test_geom freecadcmd tests/run_tests.py → 5 passed, 0 failed)
+Task 4: Ruling: filter-magnet targets are the fans' own steel screw heads, counterbored ~flush in the duct back plate, not #8 pilots at the old washer spots — a pilot through the 3 mm plate there would drive into the fan frame — cost if wrong: if the fan screws aren't magnetic or don't line up with the filter's magnets, add outward pilot bosses later (dropped mag_a/mag_b params).
+Task 4: Ruling: duct lugs are tabs off the back plate's bottom edge (-Y), bolts vertical into base pedestals; clamp = tab 6 + nut seat 7 — keeps X/Z envelope of the original duct, heads reachable from behind — cost: none.

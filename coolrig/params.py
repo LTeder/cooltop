@@ -74,8 +74,6 @@ PARAMS = [
     ("mouth_h", 249, "mouth size along width"),
     ("lip_w", 8, "flange width; foam is 6.35"),
     ("foam_t", 1.6, "foam thickness"),
-    ("mag_a", 38, "filter target offset from fan centre, short"),
-    ("mag_b", 57, "filter target offset from fan centre, long"),
     ("Fan hub",),
     ("hub_l", 69, "hub length"),
     ("hub_w", 41, "hub width"),
