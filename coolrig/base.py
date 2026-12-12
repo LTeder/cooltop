@@ -156,7 +156,7 @@ def _sockets(p):
         uc = u + tw / 2
         vo = v0 + tt + web + c + w      # outer face of the socket
         add.append(lidframe(box(u - w - c, u + tw + w + c, v0, vo, p["deck_z"], zl + sd), p))
-        holes += [lidframe(box(u - c, u + tw + c, v0 - 1, v0 + tt + c, zl, zl + sd + 1), p),
+        holes += [lidframe(box(u - c, u + tw + c, v0 - 1, v0 + tt + c, zl, zl + max(sd, p["rim_h"]) + 1), p),
                   lidframe(box(uc - tt / 2 - c, uc + tt / 2 + c, v0 + tt - 1, v0 + tt + web + c, zl, zl + sd + 1), p)]
         for zz in (zl + 6, zl + sd - 6):
             hole = Part.makeCylinder(p["bolt_hole"] / 2, w + c + 14, V(uc, vo + 1, zz), V(0, -1, 0))
