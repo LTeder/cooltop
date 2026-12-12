@@ -1,0 +1,341 @@
+# Laptop cooling rig: parametric starting model for FreeCAD 1.0+
+# Run: Macro > Macros... > Execute, or in the Python console:
+#   exec(open(r"/path/to/laptop_cooling_rig.FCMacro").read())
+# Edit values in the Params spreadsheet, then Recompute (Ctrl+R).
+#
+# Axes: X = laptop depth (front edge at 0, hinge at lap_d)
+#       Y = thickness (bottom panel at 0, lid side is +Y, duct is -Y)
+#       Z = up (laptop stands on its side edge at z_lap)
+
+import re
+
+# (alias, value or "=formula", note). One-element tuples are section headers.
+PARAMS = [
+    ("Laptop (measure yours)",),
+    ("lap_d", 250, "depth, front edge to hinge"),
+    ("lap_w", 360, "width, side to side (vertical in the rig)"),
+    ("base_t", 19, "base thickness, bottom panel to keyboard deck"),
+    ("lid_t", 6, "lid thickness"),
+    ("gap", 18, "lid crack at the front edge"),
+    ("Print",),
+    ("wall", 3, "wall thickness"),
+    ("clear", 1, "fit clearance"),
+    ("screw_d", 4.5, "fan screw clearance hole"),
+    ("Base",),
+    ("leg_h", 100, "floor to plate"),
+    ("leg_r", 8, "leg radius"),
+    ("plate_t", 5, "plate thickness"),
+    ("plate_mx", 5, "plate margin past laptop front and hinge"),
+    ("plate_my", 10, "plate margin past duct and gap fan"),
+    ("support_h", 40, "plate top to laptop bottom edge"),
+    ("sup_len", 25, "support block length"),
+    ("front_sup_x", 112, "front support start, from laptop front"),
+    ("Intake duct, 2x 120mm",),
+    ("fan120", 120, "fan size"),
+    ("fan120_t", 25, "fan thickness"),
+    ("fan120_hole", 105, "screw spacing"),
+    ("fan120_bore", 116, "air opening"),
+    ("fan_pitch", 125, "fan center spacing, stacked along laptop width"),
+    ("duct_cx", 150, "fan stack center, from laptop front"),
+    ("duct_cz", 180, "fan stack center, up from laptop bottom edge"),
+    ("plenum", 6, "air space in front of the fans"),
+    ("trans_len", 20, "taper length to the mouth"),
+    ("mouth_w", 124, "mouth size along depth; match intake grilles"),
+    ("mouth_h", 249, "mouth size along width"),
+    ("mouth_cx", "=duct_cx", "mouth center, from laptop front"),
+    ("mouth_cz", "=duct_cz", "mouth center, up from laptop bottom edge"),
+    ("lip_w", 8, "flange width; foam is 6.35"),
+    ("foam_t", 1.6, "foam thickness"),
+    ("washer_d", 9, "steel washer for filter magnets (M4)"),
+    ("washer_t", 0.8, "washer thickness"),
+    ("mag_a", 38, "washer offset from fan center, short"),
+    ("mag_b", 57, "washer offset from fan center, long"),
+    ("Gap fan, 92mm",),
+    ("fan92", 92, "fan size"),
+    ("fan92_t", 14, "fan thickness"),
+    ("fan92_hole", 82.5, "screw spacing"),
+    ("fan92_bore", 88, "air opening"),
+    ("gfan_cx", 62, "fan center, from laptop front"),
+    ("slot_len", 80, "nozzle slot length under the lid gap"),
+    ("Lid side",),
+    ("post_w", 18, "post width"),
+    ("post_t", 8, "post thickness"),
+    ("post_frac", 0.6, "post height as a share of laptop width"),
+    ("postA_x", 142, "first post, from laptop front"),
+    ("postB_x", 185, "second post, from laptop front"),
+    ("clip_len", 15, "how far clips reach over the front edge"),
+    ("clip_h", 20, "clip height"),
+    ("clip_z", 10, "clip inset from laptop bottom and top edges"),
+    ("Derived, leave these alone",),
+    ("plate_top", "=leg_h + plate_t", ""),
+    ("z_lap", "=plate_top + support_h", "laptop bottom edge"),
+    ("lid_ang", "=asin(gap / lap_d)", ""),
+    ("lid_x", "=lap_d - lap_d * cos(lid_ang)", ""),
+    ("lid_y", "=base_t + gap", ""),
+    ("duct_iw", "=fan120 + 4", ""),
+    ("duct_ih", "=fan_pitch + fan120 + 4", ""),
+    ("y_mouth", "=-foam_t", ""),
+    ("y_trans", "=y_mouth - trans_len", ""),
+    ("y_plate", "=y_trans - fan120_t - plenum", ""),
+    ("y_back", "=y_plate - wall", "filter side of the duct"),
+    ("duct_z", "=z_lap + duct_cz", ""),
+    ("mouth_z", "=z_lap + mouth_cz", ""),
+    ("fz_a", "=duct_z - fan_pitch / 2", ""),
+    ("fz_b", "=duct_z + fan_pitch / 2", ""),
+    ("duct_bot", "=duct_z - duct_ih / 2 - wall", "must stay above plate_top"),
+    ("gfan_y", "=base_t + gap / 2", ""),
+    ("slot_x0", "=gfan_cx - slot_len / 2", ""),
+    ("slot_x1", "=gfan_cx + slot_len / 2", ""),
+    ("slot_y0", "=base_t + 1", ""),
+    ("slot_y1", "=base_t + gap * (1 - slot_x1 / lap_d) - 1", "must stay above slot_y0"),
+    ("plate_x0", "=-plate_mx", ""),
+    ("plate_len", "=lap_d + 2 * plate_mx", ""),
+    ("plate_y0", "=y_back - plate_my", ""),
+    ("plate_y1", "=gfan_y + fan92 / 2 + wall + plate_my", ""),
+    ("leg_x0", "=plate_x0 + leg_r + 2", ""),
+    ("leg_x1", "=plate_x0 + plate_len - leg_r - 2", ""),
+    ("leg_y0", "=plate_y0 + leg_r + 2", ""),
+    ("leg_y1", "=plate_y1 - leg_r - 2", ""),
+    ("rear_sup_x", "=lap_d - sup_len - 5", ""),
+    ("rear_sup_y", "=base_t + gap * (1 - rear_sup_x / lap_d) + lid_t + 2", ""),
+    ("postA_y", "=base_t + gap * (1 - postA_x / lap_d) + lid_t + clear", ""),
+    ("postB_y", "=base_t + gap * (1 - postB_x / lap_d) + lid_t + clear", ""),
+    ("post_top", "=z_lap + lap_w * post_frac", ""),
+    ("clip_y0", "=-wall - clear", ""),
+    ("clip_wid", "=base_t + gap + lid_t + 2 * wall + 2 * clear", ""),
+    ("clip_zb", "=z_lap + clip_z", ""),
+    ("clip_zt", "=z_lap + lap_w - clip_z - clip_h", ""),
+]
+
+ALIASES = {p[0] for p in PARAMS if len(p) > 1}
+
+
+def box(name, L, W, H, x, y, z, rot=None):
+    return dict(kind="box", name=name, L=L, W=W, H=H, x=x, y=y, z=z, rot=rot)
+
+
+def cyl(name, r, h, x, y, z, axis="z"):
+    return dict(kind="cyl", name=name, r=r, h=h, x=x, y=y, z=z, axis=axis)
+
+
+def wedge(name, axis, a0, a1, b, t):
+    # axis "y": b/t = (x0, x1, z0, z1); axis "z": b/t = (x0, x1, y0, y1)
+    return dict(kind="wedge", name=name, axis=axis, a0=a0, a1=a1, b=b, t=t)
+
+
+def _fan_holes(prefix, cx, cz, spacing):
+    out = []
+    for i, (sx, sz) in enumerate([(-1, -1), (1, -1), (1, 1), (-1, 1)]):
+        out.append(cyl(f"{prefix}{i}", "screw_d / 2", "wall + 2",
+                       f"{cx} + {sx} * {spacing} / 2", "y_back - 1",
+                       f"{cz} + {sz} * {spacing} / 2", axis="y"))
+    return out
+
+
+def _pockets(prefix, cz):
+    out = []
+    for i, (sx, sz) in enumerate([(-1, -1), (1, -1), (1, 1), (-1, 1)]):
+        out.append(cyl(f"{prefix}{i}", "washer_d / 2", "washer_t + 0.5",
+                       f"duct_cx + {sx} * mag_b", "y_back - 0.5",
+                       f"{cz} + {sz} * mag_a", axis="y"))
+    return out
+
+
+PRIMS = [
+    # references, not printed
+    box("Ref_LaptopBase", "lap_d", "base_t", "lap_w", 0, 0, "z_lap"),
+    box("Ref_LaptopLid", "lap_d", "lid_t", "lap_w", "lid_x", "lid_y", "z_lap", rot=((0, 0, -1), "lid_ang")),
+    box("Ref_Fan120A", "fan120", "fan120_t", "fan120", "duct_cx - fan120 / 2", "y_plate", "fz_a - fan120 / 2"),
+    box("Ref_Fan120B", "fan120", "fan120_t", "fan120", "duct_cx - fan120 / 2", "y_plate", "fz_b - fan120 / 2"),
+    box("Ref_Fan92", "fan92", "fan92", "fan92_t", "gfan_cx - fan92 / 2", "gfan_y - fan92 / 2", "leg_h - fan92_t"),
+
+    # base plate and legs
+    box("Plate", "plate_len", "plate_y1 - plate_y0", "plate_t", "plate_x0", "plate_y0", "leg_h"),
+    cyl("Leg0", "leg_r", "leg_h", "leg_x0", "leg_y0", 0),
+    cyl("Leg1", "leg_r", "leg_h", "leg_x1", "leg_y0", 0),
+    cyl("Leg2", "leg_r", "leg_h", "leg_x1", "leg_y1", 0),
+    cyl("Leg3", "leg_r", "leg_h", "leg_x0", "leg_y1", 0),
+    cyl("GapFanBore", "fan92_bore / 2", "plate_t + 2", "gfan_cx", "gfan_y", "leg_h - 1"),
+    *[cyl(f"GapFanScrew{i}", "screw_d / 2", "plate_t + 2",
+          f"gfan_cx + {sx} * fan92_hole / 2", f"gfan_y + {sy} * fan92_hole / 2", "leg_h - 1")
+      for i, (sx, sy) in enumerate([(-1, -1), (1, -1), (1, 1), (-1, 1)])],
+
+    # gap fan nozzle: 92 square up to a slot under the lid gap
+    wedge("NozzleOuter", "z", "plate_top", "z_lap - 1",
+          ("gfan_cx - fan92 / 2", "gfan_cx + fan92 / 2", "gfan_y - fan92 / 2", "gfan_y + fan92 / 2"),
+          ("slot_x0 - wall", "slot_x1 + wall", "slot_y0 - wall", "slot_y1 + wall")),
+    wedge("NozzleInner", "z", "plate_top - 1", "z_lap",
+          ("gfan_cx - fan92_bore / 2", "gfan_cx + fan92_bore / 2", "gfan_y - fan92_bore / 2", "gfan_y + fan92_bore / 2"),
+          ("slot_x0", "slot_x1", "slot_y0", "slot_y1")),
+
+    # intake duct: fan plate, straight section, taper, foam flange
+    box("DuctPlate", "duct_iw + 2 * wall", "wall", "duct_ih + 2 * wall",
+        "duct_cx - duct_iw / 2 - wall", "y_back", "duct_z - duct_ih / 2 - wall"),
+    box("DuctStraight", "duct_iw + 2 * wall", "fan120_t + plenum", "duct_ih + 2 * wall",
+        "duct_cx - duct_iw / 2 - wall", "y_plate", "duct_z - duct_ih / 2 - wall"),
+    wedge("DuctTaperOuter", "y", "y_trans", "y_mouth",
+          ("duct_cx - duct_iw / 2 - wall", "duct_cx + duct_iw / 2 + wall", "duct_z - duct_ih / 2 - wall", "duct_z + duct_ih / 2 + wall"),
+          ("mouth_cx - mouth_w / 2 - wall", "mouth_cx + mouth_w / 2 + wall", "mouth_z - mouth_h / 2 - wall", "mouth_z + mouth_h / 2 + wall")),
+    box("DuctFlange", "mouth_w + 2 * lip_w", "wall", "mouth_h + 2 * lip_w",
+        "mouth_cx - mouth_w / 2 - lip_w", "y_mouth - wall", "mouth_z - mouth_h / 2 - lip_w"),
+    box("DuctInnerStraight", "duct_iw", "fan120_t + plenum", "duct_ih",
+        "duct_cx - duct_iw / 2", "y_plate", "duct_z - duct_ih / 2"),
+    wedge("DuctInnerTaper", "y", "y_trans", "y_mouth + 1",
+          ("duct_cx - duct_iw / 2", "duct_cx + duct_iw / 2", "duct_z - duct_ih / 2", "duct_z + duct_ih / 2"),
+          ("mouth_cx - mouth_w / 2", "mouth_cx + mouth_w / 2", "mouth_z - mouth_h / 2", "mouth_z + mouth_h / 2")),
+    cyl("FanBoreA", "fan120_bore / 2", "wall + 2", "duct_cx", "y_back - 1", "fz_a", axis="y"),
+    cyl("FanBoreB", "fan120_bore / 2", "wall + 2", "duct_cx", "y_back - 1", "fz_b", axis="y"),
+    *_fan_holes("FanScrewA", "duct_cx", "fz_a", "fan120_hole"),
+    *_fan_holes("FanScrewB", "duct_cx", "fz_b", "fan120_hole"),
+    *_pockets("WasherA", "fz_a"),
+    *_pockets("WasherB", "fz_b"),
+    box("DuctStand", "duct_iw + 2 * wall", "y_trans - y_back", "duct_bot - plate_top",
+        "duct_cx - duct_iw / 2 - wall", "y_back", "plate_top"),
+
+    # laptop supports and lid posts
+    box("FrontSupport", "sup_len", "base_t + 1.5", "support_h", "front_sup_x", -2, "plate_top"),
+    box("RearSupport", "sup_len", "rear_sup_y + 2", "support_h", "rear_sup_x", -2, "plate_top"),
+    box("LidPostA", "post_w", "post_t", "post_top - plate_top", "postA_x", "postA_y", "plate_top"),
+    box("LidPostB", "post_w", "post_t", "post_top - plate_top", "postB_x", "postB_y", "plate_top"),
+
+    # front-edge clips: hold the gap open and keep the lid in place
+    box("ClipBottomBlock", "clip_len + wall", "clip_wid", "clip_h", "-wall", "clip_y0", "clip_zb"),
+    box("ClipTopBlock", "clip_len + wall", "clip_wid", "clip_h", "-wall", "clip_y0", "clip_zt"),
+    box("ClipBaseCut", "clip_len + 2", "base_t + clear", "lap_w", 0, "-clear", "z_lap"),
+    box("ClipLidCut", "lap_d", "lid_t + clear", "lap_w", "lid_x", "lid_y", "z_lap", rot=((0, 0, -1), "lid_ang")),
+]
+
+# (op, name, base or shapes, tools)
+OPS = [
+    ("fuse", "BaseSolid", ["Plate", "Leg0", "Leg1", "Leg2", "Leg3"]),
+    ("cut", "Base", "BaseSolid", ["GapFanBore"] + [f"GapFanScrew{i}" for i in range(4)]),
+    ("cut", "GapNozzle", "NozzleOuter", ["NozzleInner"]),
+    ("fuse", "DuctSolid", ["DuctPlate", "DuctStraight", "DuctTaperOuter", "DuctFlange"]),
+    ("cut", "Duct", "DuctSolid",
+     ["DuctInnerStraight", "DuctInnerTaper", "FanBoreA", "FanBoreB"]
+     + [f"FanScrew{s}{i}" for s in "AB" for i in range(4)]
+     + [f"Washer{s}{i}" for s in "AB" for i in range(4)]),
+    ("cut", "ClipBottom", "ClipBottomBlock", ["ClipBaseCut", "ClipLidCut"]),
+    ("cut", "ClipTop", "ClipTopBlock", ["ClipBaseCut", "ClipLidCut"]),
+]
+
+PRINTED = ["Base", "GapNozzle", "Duct", "DuctStand", "FrontSupport", "RearSupport",
+           "LidPostA", "LidPostB", "ClipBottom", "ClipTop"]
+REFS = ["Ref_LaptopBase", "Ref_LaptopLid", "Ref_Fan120A", "Ref_Fan120B", "Ref_Fan92"]
+
+_IDENT = re.compile(r"\b[A-Za-z_]\w*\b")
+
+
+def fx(expr):
+    """Spec expression -> FreeCAD expression bound to the Params sheet."""
+    return _IDENT.sub(lambda m: "Params." + m.group(0) if m.group(0) in ALIASES else m.group(0), str(expr))
+
+
+def build():
+    import FreeCAD as App
+
+    doc = App.newDocument("CoolingRig")
+    sheet = doc.addObject("Spreadsheet::Sheet", "Params")
+    row = 1
+    for p in PARAMS:
+        if len(p) == 1:
+            sheet.set(f"A{row}", p[0])
+            sheet.setStyle(f"A{row}", "bold")
+        else:
+            alias, val, note = p
+            sheet.set(f"A{row}", alias)
+            sheet.set(f"B{row}", str(val))
+            sheet.setAlias(f"B{row}", alias)
+            if note:
+                sheet.set(f"C{row}", note)
+        row += 1
+    sheet.setColumnWidth("A", 120)
+    sheet.setColumnWidth("C", 320)
+    doc.recompute()
+
+    for s in PRIMS:
+        if s["kind"] == "box":
+            o = doc.addObject("Part::Box", s["name"])
+            if s["rot"]:
+                axis, ang = s["rot"]
+                o.Placement = App.Placement(App.Vector(), App.Rotation(App.Vector(*axis), 1))
+                o.setExpression("Placement.Rotation.Angle", fx(ang))
+            for prop, key in (("Length", "L"), ("Width", "W"), ("Height", "H")):
+                o.setExpression(prop, fx(s[key]))
+        elif s["kind"] == "cyl":
+            o = doc.addObject("Part::Cylinder", s["name"])
+            if s["axis"] == "y":
+                o.Placement = App.Placement(App.Vector(), App.Rotation(App.Vector(1, 0, 0), -90))
+            o.setExpression("Radius", fx(s["r"]))
+            o.setExpression("Height", fx(s["h"]))
+        else:
+            o = doc.addObject("Part::Wedge", s["name"])
+            (b0, b1, b2, b3), (t0, t1, t2, t3) = s["b"], s["t"]
+            if s["axis"] == "y":
+                props = dict(Xmin=b0, Xmax=b1, Zmin=b2, Zmax=b3, X2min=t0, X2max=t1, Z2min=t2, Z2max=t3)
+            else:
+                # local Y -> global Z, local Z -> global -Y
+                o.Placement = App.Placement(App.Vector(), App.Rotation(App.Vector(1, 0, 0), 90))
+                props = dict(Xmin=b0, Xmax=b1, Zmin=f"-({b3})", Zmax=f"-({b2})",
+                             X2min=t0, X2max=t1, Z2min=f"-({t3})", Z2max=f"-({t2})")
+            props.update(Ymin=s["a0"], Ymax=s["a1"])
+            for k, v in props.items():
+                o.setExpression(k, fx(v))
+            continue
+        for c in "xyz":
+            o.setExpression(f"Placement.Base.{c}", fx(s[c]))
+
+    def fuse(name, names):
+        o = doc.addObject("Part::MultiFuse", name)
+        o.Shapes = [doc.getObject(n) for n in names]
+        o.Refine = True
+        return o
+
+    for op in OPS:
+        if op[0] == "fuse":
+            fuse(op[1], op[2])
+        else:
+            _, name, base, tools = op
+            tool = doc.getObject(tools[0]) if len(tools) == 1 else fuse(name + "_Tools", tools)
+            o = doc.addObject("Part::Cut", name)
+            o.Base = doc.getObject(base)
+            o.Tool = tool
+            o.Refine = True
+
+    printed = doc.addObject("App::DocumentObjectGroup", "Printed")
+    refs = doc.addObject("App::DocumentObjectGroup", "References")
+    for n in PRINTED:
+        printed.addObject(doc.getObject(n))
+    for n in REFS:
+        refs.addObject(doc.getObject(n))
+    doc.recompute()
+
+    bad = [o.Name for o in doc.Objects if hasattr(o, "isValid") and not o.isValid()]
+    if bad:
+        App.Console.PrintError(f"Cooling rig: these failed to recompute: {bad}\n")
+
+    if App.GuiUp:
+        import FreeCADGui as Gui
+        palette = [(0.20, 0.45, 0.75), (0.85, 0.45, 0.15), (0.30, 0.65, 0.35), (0.60, 0.40, 0.70)]
+        keep = set(PRINTED) | set(REFS)
+        for o in doc.Objects:
+            vo = getattr(o, "ViewObject", None)
+            if vo is None or not hasattr(vo, "Visibility"):
+                continue
+            if o.Name in keep:
+                vo.Visibility = True
+            elif o.TypeId.startswith("Part::"):
+                vo.Visibility = False
+        for i, n in enumerate(PRINTED):
+            doc.getObject(n).ViewObject.ShapeColor = palette[i % len(palette)]
+        for n in REFS:
+            vo = doc.getObject(n).ViewObject
+            vo.ShapeColor = (0.6, 0.6, 0.6)
+            vo.Transparency = 70
+        Gui.activeDocument().activeView().viewIsometric()
+        Gui.SendMsgToActiveView("ViewFit")
+    return doc
+
+
+if __name__ == "__main__":
+    build()

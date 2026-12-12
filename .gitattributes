@@ -1,0 +1,4 @@
+*.stl binary
+*.FCStd binary
+*.png binary
+*.FCMacro linguist-language=Python
