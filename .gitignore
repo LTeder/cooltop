@@ -3,5 +3,5 @@ __pycache__/
 *.FCBak
 *.gcode
 *.gcode.3mf
-.superpowers/brainstorm/
+.superpowers/
 renders/

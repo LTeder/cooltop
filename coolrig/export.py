@@ -1,5 +1,4 @@
 """Headless export: rebuild from a saved model's sheet (or defaults), check, save, STLs, review page."""
-import glob
 import os
 
 import FreeCAD as App
@@ -16,8 +15,10 @@ ORIENT = {
     "LinerDuct": "flat (TPU)", "LinerLid": "flat (TPU)", "LinerFront": "flat (TPU)",
 }
 NOTES = ("Gap fan: four #6 x 1\" (25 mm) self-tappers from below through the fan into the carrier pilots. "
-         "Duct and towers: M3 x 20 button heads; drop the nuts into their slots before fitting the part. "
+         "Towers: M3 x 20 button heads. Duct: M3 x 16 (20 bottoms out). Drop the nuts into their slots before fitting the part. "
          "Fan cables leave the duct through the slot at its lower -X corner.")
+
+PETG_MAX_G = 750  # soft limit, see docs/design.md
 
 
 def export(fcstd, stl_dir, page_dir=None):
@@ -48,13 +49,14 @@ def export(fcstd, stl_dir, page_dir=None):
 def _page(p, ps, page_dir):
     from tools import render
     tip, _, _ = checks.tip_margin({k: v[0] for k, v in ps.items()}, (p["lap_kg"], geom.laptop_com(p)))
-    petg = sum(checks.grams(s) for s, m in ps.values() if m == "PETG")
+    grams = {n: checks.grams(s, density=checks.TPU if m == "TPU" else checks.PETG) for n, (s, m) in ps.items()}
+    petg = sum(grams[n] for n, (_, m) in ps.items() if m == "PETG")
     rows = "".join(
         f"<tr><td>{n}</td><td>{m}</td><td>{'x'.join(f'{d:.0f}' for d in checks.fits_bed(s)[1])}</td>"
-        f"<td>{checks.grams(s):.0f}</td><td>{ORIENT.get(n, 'sole down (TPU)')}</td></tr>" for n, (s, m) in ps.items())
+        f"<td>{grams[n]:.0f}</td><td>{ORIENT.get(n, 'sole down (TPU)')}</td></tr>" for n, (s, m) in ps.items())
     extra = (f"<table style='margin:12px 0;font-size:14px'><tr><th align=left>Part</th><th align=left>Mat</th>"
              f"<th align=left>Bbox mm</th><th align=left>~g</th><th align=left>Print</th></tr>{rows}</table>"
-             f"<p>PETG ~{petg:.0f} g (soft target 500). Tips after {tip:.1f} deg (target 15). "
+             f"<p>PETG ~{petg:.0f} g (limit about {PETG_MAX_G}). Tips after {tip:.1f} deg (target 15). "
              f"Base overhang ~{checks.overhang_area(ps['Base'][0]) / 100:.0f} cm2 (supported).</p><p>{NOTES}</p>")
     r = geom.references(p)
     items = [(s, render.BLUE if n.startswith("LidTower") else render.GREEN if n == "Duct"

@@ -1,4 +1,4 @@
-"""Intake duct (port of the original macro's duct) + bolt tabs."""
+"""Intake duct (port of the original macro's duct) + side lugs."""
 import Part
 from FreeCAD import Vector as V
 

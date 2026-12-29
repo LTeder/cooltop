@@ -5,14 +5,15 @@ import math
 import os
 import sys
 
-sys.path.insert(0, "/Users/logan/Desktop/wip/cooltop")
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, ROOT)
 import FreeCAD as App
 import Part
 from FreeCAD import Vector as V
 from tools import checks, render
 
-HERE = "/Users/logan/Desktop/wip/cooltop/spikes/halves"
-SCREEN = "/Users/logan/Desktop/wip/cooltop/.superpowers/brainstorm/11040-1797112422/content/spike-halves.html"
+HERE = os.path.join(ROOT, "spikes", "halves")
+SCREEN = os.path.join(ROOT, "renders", "spike-halves.html")
 
 # ---------------- parameters (all mm) ----------------
 lap_d, lap_w, base_t, lid_t = 250.0, 360.0, 19.0, 6.0   # laptop (base_t/lid_t are guesses)
@@ -28,7 +29,7 @@ cos_a = math.cos(math.radians(lid_deg))
 
 # take z_lap and the duct from the original macro
 ns = {"__name__": "rig"}
-exec(open("/Users/logan/Desktop/wip/cooltop/laptop_cooling_rig.FCMacro").read(), ns)
+exec(open(os.path.join(ROOT, "laptop_cooling_rig.FCMacro")).read(), ns)
 mdoc = ns["build"]()
 z_lap = float(mdoc.Params.get("z_lap"))
 duct_cx = float(mdoc.Params.get("duct_cx"))

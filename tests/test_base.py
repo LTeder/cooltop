@@ -55,7 +55,7 @@ def test_nozzle_reaches_gap():
 def test_overhang_reported():
     a = checks.overhang_area(_base())
     print(f"    base overhang area {a:.0f} mm2")
-    assert a < 35000, a  # regression cap; deck underside is supported (see ledger)
+    assert a < 35000, a  # regression cap; deck underside is supported (see docs/design.md)
 
 
 def test_base_joints_fit_bolt():

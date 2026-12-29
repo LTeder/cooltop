@@ -1,16 +1,15 @@
 # Layout 2 spike: spine/cradle + two leg yokes bolted underneath. Throwaway, rough.
 # Run: freecadcmd spike_yokes.py
 import math, os, sys
-ROOT = "/Users/logan/Desktop/wip/cooltop"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 import FreeCAD as App
 import Part
 from FreeCAD import Vector as V
 from tools import checks, render
 
-HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else ROOT + "/spikes/yokes"
 HERE = ROOT + "/spikes/yokes"
-SCREEN = ROOT + "/.superpowers/brainstorm/11040-1797112422/content/spike-yokes.html"
+SCREEN = ROOT + "/renders/spike-yokes.html"
 
 # ---------------- parameters (mm) ----------------
 lid_deg = 7.0
@@ -249,6 +248,7 @@ extra = ("<table style='margin:12px 0;border-collapse:collapse;font-size:14px'><
 subtitle = ("A compact cradle spine holds the laptop in a 7 degree slot and carries the gap fan, duct ledge, hub tray and towers. "
             "Two flat-printed yokes (a pair of splayed legs plus crossbar each) bolt under it with four M4 bolts apiece, so legs can be swapped without reprinting the spine.")
 html = render.page("Layout 2: Spine + leg yokes", subtitle, items + lap, extra_html=extra)
+os.makedirs(os.path.dirname(SCREEN), exist_ok=True)
 open(SCREEN, "w").write(html)
 render.save_png(HERE + "/lid_front.png", items + lap, render.VIEWS["Lid side, from the front"])
 render.save_png(HERE + "/no_laptop.png", items, (1, -1.25, -0.75))

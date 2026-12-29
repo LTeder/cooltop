@@ -1,21 +1,20 @@
-# Hardware on hand (from the user's hardware thread)
+# Hardware
 
-- **Printer:** Snapmaker U1, 270 x 270 x 270 mm. 4 toolheads; PETG + TPU in one job (TPU feet/pads OK).
-- **Laptop:** Sager NP8856E / NP8855E = Clevo PD50SNE-G (15.6"), aka System76 Serval WS.
-  PD50 chassis ~360 x 250 x 25 mm, 2.4 kg. base_t/lid_t split (19/6) is a guess; vents/ports unmeasured.
-  Design for ~2.5 kg. Exhaust likely at the hinge edge: keep a few inches clear.
-- **Intake fans:** 2x ARCTIC P12 Pro PST, 120 x 120 x 25, screws 105 mm, 4-pin PWM daisy-chain, 0.33 A, ~400 mm cable.
-- **Gap fan:** Noctua NF-A9x14 HS-PWM, 92 x 92 x 14, screws 82.5 mm, 0.21 A. Cable: 10 mm pigtail + 300 mm extension.
-- **Filters:** SilverStone FF123B (x3), 120 x 120 x 1.5, magnetic; needs steel targets on the duct back. The washers on hand
-  are stainless (not magnetic), so use carbon-steel self-tapper heads set flush instead. Spare filter could cover the gap fan's floor-side intake with a 120 frame.
-- **Duct seal:** foam weatherstrip 6.35 x 1.6 mm. Flange contact face >= 8 mm; foam_t = 1.6.
-- **Fan hub:** OwlTree PC042, 6 ports, one knob, 5.5 x 2.5 DC jack or SATA, ~69 x 41 x 18 mm. Needs a holder, knob reachable, cables routed.
-- **Power:** ALITOVE 12 V 5 A brick, 5.5 x 2.5 barrel. Fans < 1 A total. Needs strain relief / cable path.
-- **Material:** PETG structure.
-- **Fasteners actually on hand (user's list, 2026-12-12):**
-  - M3 stainless button-head hex socket bolts + nuts assortment (320 pcs). Lengths not listed; assume M3x6..M3x20.
-  - Taiss #6 and #8 self-tapping screws, Phillips pan/flat head, black carbon steel (346 pcs). Lengths not listed.
-  - 18-8 (304) stainless flat washers, M3-M12 (547 pcs). **Stainless: filter magnets won't grip them.**
-  - Brass heat-set inserts M2-M6 (345 pcs) + tool tips. Avoid unless a nut pocket is impossible.
-  - Joints: M3 button-head bolts into captive M3 hex nuts (5.5 AF x 2.4), M3 washers under heads.
-    Filter magnet targets: carbon-steel self-tapper heads set flush. Fans use their own screws.
+**Guess** marks numbers the model uses but nobody has measured. [next-steps.md](next-steps.md) lists what to measure.
+
+- **Printer:** Snapmaker U1, 270 x 270 x 270 mm, 4 toolheads. PETG and TPU can go in one job.
+- **Laptop:** Sager NP8856E / NP8855E, a Clevo PD50SNE-G (also sold as System76 Serval WS). 15.6", about 360 x 250 x 25 mm and 2.4 kg from the spec sheet; the model uses 2.5 kg.
+  - **Guess:** base 19 mm and lid 6 mm thick. Intake vent positions. Exhaust at the hinge edge.
+- **Intake fans:** 2x ARCTIC P12 Pro PST, 120 x 120 x 25 mm, screws 105 mm apart, 4-pin PWM daisy chain, 0.33 A, cable about 400 mm.
+- **Gap fan:** Noctua NF-A9x14 HS-PWM, 92 x 92 x 14 mm, screws 82.5 mm apart, 0.21 A. 10 mm pigtail plus a 300 mm extension.
+- **Filters:** 3x SilverStone FF123B, 120 x 120 x 1.5 mm, magnetic. They grip the fan screw heads on the back of the duct. **Guess:** that those screws are magnetic.
+- **Duct seal:** foam weatherstrip, 6.35 x 1.6 mm, on an 8 mm flange.
+- **Fan hub:** OwlTree PC042, 6 ports, one knob, 5.5 x 2.5 mm DC jack or SATA. **Guess:** 69 x 41 x 18 mm from the listing, ports at one end and the knob on a long side.
+- **Power:** ALITOVE 12 V 5 A brick, 5.5 x 2.5 mm barrel plug. The fans draw less than 1 A in total.
+
+## Fasteners on hand
+
+- M3 stainless button-head bolts and nuts, 320 pieces. **Guess:** lengths 6 to 20 mm. The nut slots are 5.6 mm across flats and 2.6 mm thick.
+- #6 and #8 self-tapping screws, black carbon steel, 346 pieces. Lengths unknown; the gap fan needs #6 x 1".
+- Stainless (304) flat washers, M3 to M12, 547 pieces. Not magnetic.
+- Brass heat-set inserts, M2 to M6, with tool tips. Not used.

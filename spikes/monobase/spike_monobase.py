@@ -2,7 +2,7 @@
 # Run: freecadcmd spike_monobase.py   (throwaway, rough geometry, honest proportions)
 # Axes: X = laptop depth (front 0, hinge 250), Y = thickness (lid +Y, duct -Y), Z up.
 import math, os, sys
-ROOT = "/Users/logan/Desktop/wip/cooltop"
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, ROOT)
 import FreeCAD as App
 import Part
@@ -10,7 +10,7 @@ from FreeCAD import Vector as V
 from tools import checks, render
 
 HERE = os.path.join(ROOT, "spikes", "monobase")
-SCREEN = os.path.join(ROOT, ".superpowers/brainstorm/11040-1797112422/content/spike-monobase.html")
+SCREEN = os.path.join(ROOT, "renders", "spike-monobase.html")
 
 # ---------------- parameters ----------------
 LID_DEG = 7.0
@@ -257,6 +257,7 @@ html = render.page("Layout 1: One-piece base",
                    "Body and all four splayed legs are one print: a compact cradle with the slot, gap-fan nozzle, hub holder and cable "
                    "grooves, legs splaying mostly sideways in Y. Lid towers and the duct bolt on.",
                    items, extra_html=extra)
+os.makedirs(os.path.dirname(SCREEN), exist_ok=True)
 open(SCREEN, "w").write(html)
 render.save_png(os.path.join(HERE, "lid_front.png"), items, render.VIEWS["Lid side, from the front"])
 render.save_png(os.path.join(HERE, "no_laptop.png"), items_nl, (0.6, -0.8, 0.5))
