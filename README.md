@@ -59,3 +59,8 @@ $FC tests/run_tests.py     # all tests
 | [docs/design.md](docs/design.md) | Targets, and why it's built this way |
 | [docs/hardware.md](docs/hardware.md) | Printer, laptop, fans and fasteners |
 | [docs/next-steps.md](docs/next-steps.md) | What to measure, test prints, known issues |
+
+## License
+
+[CC BY-NC-SA 4.0](LICENSE): share and remix with credit, under the same license, but not commercially.
+This covers the models, prints, scripts and docs.
