@@ -48,6 +48,28 @@ def test_duct_joints_fit_bolt():
         assert j["clamp"] + P["nut_t"] <= P["bolt_len"], j
 
 
+def test_duct_bolts_do_not_bottom_out():
+    fasteners.reset()
+    duct.duct(P)
+    for j in fasteners.joints():
+        assert j["depth"] >= P["bolt_len"], j
+
+
+def test_flange_clears_rubber_feet():
+    foam = geom.box(P["duct_cx"] - P["mouth_w"] / 2 - P["lip_w"], P["duct_cx"] + P["mouth_w"] / 2 + P["lip_w"],
+                    P["y_mouth"], 0, P["z_lap"], P["z_lap"] + P["lap_w"])
+    feet = geom.references(P)["LaptopFeet"]
+    assert duct.duct(P).common(feet).Volume < 0.1 and foam.common(feet).Volume < 0.1
+
+
+def test_mouth_covers_the_intake():
+    """Intake slots: x 106 to 200 from the front edge, z 26 to 332 from the bottom edge (photo)."""
+    x0, x1 = P["duct_cx"] - P["mouth_w"] / 2, P["duct_cx"] + P["mouth_w"] / 2
+    z0, z1 = P["duct_cz"] - P["mouth_h"] / 2, P["duct_cz"] + P["mouth_h"] / 2
+    share = (min(x1, 200) - max(x0, 106)) * (min(z1, 332) - max(z0, 26)) / ((200 - 106) * (332 - 26))
+    assert share > 0.75, share
+
+
 def test_lugs_flush_with_back_face():
     s = duct.duct(P)
     for x, z in duct.lug_bolts(P):

@@ -11,10 +11,9 @@ GROOVE = 4.0      # front liner stands in a groove this deep in the deck
 
 def liners(p):
     g, lt, zl, h = p["slot_gap"], p["liner_t"], p["z_lap"], p["rim_h"]
-    end = p["lap_d"] - 2
     return {
-        "LinerDuct": box(FRONT_END, end, -g, -g + lt, zl, zl + h),
-        "LinerLid": lidframe(box(FRONT_END, end, p["lid_t"] + g - lt, p["lid_t"] + g, zl, zl + h), p),
+        "LinerDuct": box(FRONT_END, p["lap_d"] - 2, -g, -g + lt, zl, zl + h),
+        "LinerLid": lidframe(box(FRONT_END, p["lid_len"] - 2, p["lid_t"] + g - lt, p["lid_t"] + g, zl, zl + h), p),
         "LinerFront": box(-g, -g + lt, -g, p["base_t"] + g, zl - GROOVE, zl + p["front_h"]),
     }
 

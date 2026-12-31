@@ -7,12 +7,12 @@ from FreeCAD import Vector as V
 from .geom import box
 
 CORNERS = ("FD", "FL", "RD", "RL")  # front/rear, duct/lid side
-TOP_X = {"F": 14.0, "R": 236.0}
+TOP_XF = 14.0  # front leg tops; the rear ones sit at x_rear
 TOP_Y = {"D": -40.0, "L": 52.0}
 
 
 def _ends(p, c):
-    top = (TOP_X[c[0]], TOP_Y[c[1]], p["deck_z"] - 2)
+    top = (TOP_XF if c[0] == "F" else p["x_rear"], TOP_Y[c[1]], p["deck_z"] - 2)
     foot = (p["leg_fx"] if c[0] == "F" else p["leg_rx"],
             p["leg_fy_duct"] if c[1] == "D" else p["leg_fy_lid"], 0.0)
     return top, foot

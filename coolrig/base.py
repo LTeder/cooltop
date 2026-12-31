@@ -11,6 +11,10 @@ BEAM_H = 30.0   # beam depth below the deck top
 BEAM_W = 24.0   # transverse beam width (X)
 EDGE_W = 12.0   # long-edge beam width
 DUCT_Y = -74.0  # duct-side beam outer edge
+PLUG_W = 20.0   # USB plug pocket along X (plugs are about 16)
+SKIN = 2.5      # wall between the plug pocket and the fan air
+WINDOW_Y = (3.0, 16.0)          # deck window under the side exhaust; the edges beside it carry the laptop
+WINDOW_BARS = (158.0, 186.0)    # cross bars, 4 mm wide
 
 
 def _s(p):
@@ -52,17 +56,20 @@ def body(p):
     rim = footprint(p, r, zl, zl + p["rim_h"]).cut(footprint(p, g, zl - 1, zl + p["rim_h"] + 1))
     front = box(-r, 16, -r, lid_point(p, 0, p["lid_t"])[1] + r, zl, zl + p["front_h"])
     front = cut(front, _laptop_clear(p, zl - 1, zl + p["front_h"] + 1, g))
+    front = front.cut(box(12, 17, -r - 1, 0, zl + p["rim_h"], zl + p["front_h"] + 1))  # room for the front rubber feet
+    xr = p["x_rear"]
     yl_f = lid_point(p, 14, p["lid_t"])[1] + d   # deck lid edge near the front
     beams = [
         box(14 - BEAM_W / 2, 14 + BEAM_W / 2, DUCT_Y, max(yl_f, 70), zb, zl),       # front
-        box(236 - BEAM_W / 2, 236 + BEAM_W / 2, DUCT_Y, 70, zb, zl),                 # rear
-        box(14, 236, DUCT_Y, DUCT_Y + EDGE_W, zb, zl),                               # duct-side edge
-        lidframe(box(20, 232, p["lid_t"] + d - EDGE_W, p["lid_t"] + d, zb, zl), p),  # lid-side edge
-        box(130, 236, 2, 14, zl - 20, zl),                                           # spine under the laptop
+        box(xr - BEAM_W / 2, xr + BEAM_W / 2, DUCT_Y, 70, zb, zl),                   # rear
+        box(14, xr, DUCT_Y, DUCT_Y + EDGE_W, zb, zl),                                # duct-side edge
+        lidframe(box(20, xr - 4, p["lid_t"] + d - EDGE_W, p["lid_t"] + d, zb, zl), p),  # lid-side edge
+        box(108, xr, -9, WINDOW_Y[0], zl - 18, zl),                                  # rails beside the exhaust window
+        box(116, xr, WINDOW_Y[1], 26, zl - 18, zl),
     ]
     beams[0] = cut(beams[0], _chevrons(DUCT_Y, 66, zl, 2, along="y", y0=2, y1=26))
-    beams[1] = cut(beams[1], _chevrons(DUCT_Y, 66, zl, 2, along="y", y0=224, y1=248))
-    beams[2] = cut(beams[2], _chevrons(26, 224, zl, 4, y0=DUCT_Y - 1, y1=DUCT_Y + EDGE_W + 1))
+    beams[1] = cut(beams[1], _chevrons(DUCT_Y, 66, zl, 2, along="y", y0=xr - 12, y1=xr + 12))
+    beams[2] = cut(beams[2], _chevrons(26, xr - 12, zl, 4, y0=DUCT_Y - 1, y1=DUCT_Y + EDGE_W + 1))
     s = fuse([deck, rim, front] + beams + legs.legs(p))
     return s
 
@@ -94,6 +101,10 @@ def _slot_quad(p, grow):
     return [(x0 - grow, yb), (x1 + grow, yb), (x1 + grow, lid_in(x1) - 1.5 + grow), (x0 - grow, lid_in(x0) - 1.5 + grow)]
 
 
+def _plug_floor(p):
+    return p["z_lap"] - max(p["noz_h"] - 6, p["plug_len"] + 1)
+
+
 def _gap_fan(p):
     """Carrier flange + tapered nozzle (solid, cavity)."""
     w, cx, cy, zl = p["wall"], p["gfan_cx"], p["gfan_cy"], p["z_lap"]
@@ -105,8 +116,31 @@ def _gap_fan(p):
     bosses = [vcyl(cx + sx * hb, cy + sy * hb, zf, zf + 14, 10) for sx in (-1, 1) for sy in (-1, 1)]
     r = p["fan92_bore"] / 2
     cav = Part.makeLoft([_octagon(cx, cy, zf - 1, r, r, r - 18), _chamfered(_slot_quad(p, 0), 3, zl + 1)], True, True)
+    y0, y1 = WINDOW_Y
+    cav = cav.cut(box(p["usb_x"] - PLUG_W / 2 - SKIN, cx + 200, y0 - SKIN, y1 + SKIN,
+                      _plug_floor(p) - SKIN, zl + 2))  # keep a skin round the plug
     pilots = [vcyl(cx + sx * hb, cy + sy * hb, zf - 1, zf + 12, p["pilot_d"]) for sx in (-1, 1) for sy in (-1, 1)]
     return fuse([outer, flange] + bosses), [cav] + pilots
+
+
+def _window(p):
+    """Opening in the deck for the USB plug and the side exhaust, its slope into the rear beam, and the cross bars."""
+    zl, (y0, y1) = p["z_lap"], WINDOW_Y
+    x0, xb, x1 = p["usb_x"] - PLUG_W / 2, p["x_rear"] - BEAM_W / 2, min(p["vent_x1"], p["lap_d"] - 5)
+    zf = _plug_floor(p)
+    slope = [V(xb - 0.01, y0, zl + 1), V(x1, y0, zl + 1), V(x1, y0, zl - 2), V(xb - 0.01, y0, zl - 15)]
+    holes = [box(x0, xb, y0, y1, zf, zl + 1),
+             box(p["gfan_cx"] + p["fan92"] / 2 + 1, xb, y0, y1, zl - p["noz_h"] - 1, zl),   # cable drops past the fan
+             Part.Face(Part.makePolygon(slope + [slope[0]])).extrude(V(0, y1 - y0, 0))]
+    bars = [box(x - 2, x + 2, y0 - 1, y1 + 1, zl - 12, zl) for x in WINDOW_BARS]
+    return holes, bars
+
+
+def vent_blocked(p, shape):
+    """Share of the downward side exhaust (3 to 14 mm up from the underside) that the deck covers."""
+    zl = p["z_lap"]
+    v = box(p["vent_x0"], p["vent_x1"], 3, 14, zl - 1, zl - 0.5)
+    return v.common(shape).Volume / v.Volume
 
 
 SOCKET_WALL = 5.0  # tower socket outer wall
@@ -126,9 +160,9 @@ def _duct_mounts(p):
         xa, xb = sorted((x - inward * lw / 2, x + inward * (lw / 2 + 6)))   # under the lug + 6 mm under the duct
         add += [box(xa, xb, DUCT_Y, -d + 1, p["deck_z"], zl),               # floor strip to the deck
                 box(xa, xb, face, -d - 4, zl - 1, zt),                      # rib under the duct edge
-                box(x - lw / 2, x + lw / 2, face, face + duct.NUT_SEAT + p["nut_t"] + 5, zt - 1, zt + duct.LUG_H)]  # post
+                box(x - lw / 2, x + lw / 2, face, face + duct.BOLT_DEPTH + 1.5, zt - 1, zt + duct.LUG_H)]  # post
         yn = face + duct.NUT_SEAT
-        holes += [Part.makeCylinder(p["bolt_hole"] / 2, duct.NUT_SEAT + p["nut_t"] + 4, V(x, face - 0.5, zb), V(0, 1, 0)),
+        holes += [Part.makeCylinder(p["bolt_hole"] / 2, duct.BOLT_DEPTH + 0.5, V(x, face - 0.5, zb), V(0, 1, 0)),
                   box(x - r, x + r, yn, yn + p["nut_t"], zb - p["nut_af"] / 2, zt + duct.LUG_H + 1)]  # nut drops in
     return add, holes
 
@@ -199,7 +233,8 @@ def _sockets(p):
             hole = Part.makeCylinder(p["bolt_hole"] / 2, SOCKET_WALL + c + duct.NUT_SEAT + p["nut_t"] + 6,
                                      V(uc, vo + 1, zz), V(0, -1, 0))
             holes.append(lidframe(hole, p))
-            fasteners.joint("tower socket", SOCKET_WALL + c / 2 + duct.NUT_SEAT)
+            fasteners.joint("tower socket", SOCKET_WALL + c / 2 + duct.NUT_SEAT,
+                            SOCKET_WALL + c / 2 + duct.NUT_SEAT + p["nut_t"] + 6)
     return add, holes
 
 
@@ -221,7 +256,9 @@ def base(p):
     dm, dm_holes = _duct_mounts(p)
     hub, hub_holes = _hub(p)
     so, so_holes = _sockets(p)
+    win, bars = _window(p)
     s = fuse([body(p), fan] + dm + hub + so)
     zl = p["z_lap"]
     keep_clear = _laptop_clear(p, zl, zl + 400, g)   # nothing added may enter the slot
-    return cut(s, fan_holes + dm_holes + hub_holes + so_holes + _ties(p) + keep_clear + [tpu.front_groove(p)])
+    s = cut(s, fan_holes + dm_holes + hub_holes + so_holes + _ties(p) + keep_clear + win + [tpu.front_groove(p)])
+    return fuse([s] + bars)

@@ -21,20 +21,35 @@ PARAMS = [
     ("clear", 1, "fit clearance; in formulas use the cell address (clear is a Sheet method)"),
     ("liner_t", 1.5, "TPU slot liner thickness"),
     ("rim_t", 4, "slot wall thickness"),
-    ("rim_h", 25, "slot wall height above the laptop bottom edge"),
+    ("rim_h", 20, "slot wall height above the laptop bottom edge; the rubber feet start at about 23"),
     ("front_h", 90, "front-edge tower height"),
-    ("Laptop (measure yours)",),
-    ("lap_d", 250, "depth, front edge to hinge"),
-    ("lap_w", 360, "width (vertical in the rig)"),
-    ("base_t", 19, "base thickness"),
-    ("lid_t", 6, "lid thickness"),
+    ("Laptop (measured 2026-12-30)",),
+    ("lap_d", 239.7, "depth, front edge to hinge edge"),
+    ("lap_w", 358, "width (vertical in the rig)"),
+    ("base_t", 18.9, "base thickness at the front"),
+    ("lid_t", 7, "lid thickness"),
+    ("hinge_h", 25.5, "thickness at the hinge"),
     ("lap_kg", 2.5, "laptop mass for the tip check"),
+    ("Laptop details (from photos, good to about 3 mm)",),
+    ("hinge_in", 12, "lid pivot, in from the hinge edge"),
+    ("vent_x0", 131, "side exhaust, start from the front edge"),
+    ("vent_x1", 238, "side exhaust, end"),
+    ("usb_x", 121, "USB-A port next to the side exhaust, from the front edge"),
+    ("plug_len", 35, "plug length to leave room for"),
+    ("foot_h", 3, "rubber feet height"),
+    ("foot_x0", 208, "rear feet, x start"),
+    ("foot_x1", 218.5, "rear feet, x end"),
+    ("foot_z0", 28, "rear feet, start above the bottom edge (same at the top)"),
+    ("foot_z1", 104, "rear feet, end"),
+    ("ffoot_x0", 17, "front feet, x start"),
+    ("ffoot_x1", 24.5, "front feet, x end"),
+    ("ffoot_z0", 23, "front feet, start above the bottom edge (same at the top)"),
+    ("ffoot_z1", 71, "front feet, end"),
     ("Base",),
     ("z_lap", 145, "laptop bottom edge above the floor"),
     ("deck_t", 6, "deck thickness"),
     ("deck_out", 8, "deck margin past the slot wall"),
     ("wall", 3, "general wall thickness"),
-    ("vault_rib", 4, "vault rib thickness"),
     ("exhaust_len", 80, "keep-out past the hinge edge"),
     ("Hardware (M3)",),
     ("bolt_hole", 3.4, "M3 clearance hole"),
@@ -57,7 +72,7 @@ PARAMS = [
     ("fan92_t", 14, "fan thickness"),
     ("fan92_hole", 82.5, "screw spacing"),
     ("fan92_bore", 88, "air opening"),
-    ("gfan_cx", 80, "fan centre, x"),
+    ("gfan_cx", 71, "fan centre, x (clears the USB plug)"),
     ("gfan_cy", 30, "fan centre, y"),
     ("noz_h", 40, "nozzle height, fan to slot floor"),
     ("Intake duct, 2x 120mm",),
@@ -70,7 +85,7 @@ PARAMS = [
     ("duct_cz", 180, "fan stack centre, up from laptop bottom edge"),
     ("plenum", 6, "air space in front of the fans"),
     ("trans_len", 20, "taper length to the mouth"),
-    ("mouth_w", 124, "mouth size along depth"),
+    ("mouth_w", 96, "mouth size along depth (the flange fits between the rubber feet)"),
     ("mouth_h", 249, "mouth size along width"),
     ("lip_w", 8, "flange width; foam is 6.35"),
     ("foam_t", 1.6, "foam thickness"),
@@ -123,8 +138,10 @@ def derive(p):
     q = dict(p)
     a = math.radians(q["lid_deg"])
     q["lid_ang"] = q["lid_deg"]
-    q["gap"] = q["lap_d"] * math.sin(a)
-    q["lid_x"] = q["lap_d"] - q["lap_d"] * math.cos(a)
+    q["lid_len"] = q["lap_d"] - q["hinge_in"]
+    q["gap"] = q["lid_len"] * math.sin(a)
+    q["lid_x"] = q["lid_len"] * (1 - math.cos(a))
+    q["x_rear"] = q["lap_d"] - 14   # rear beam and leg tops
     q["lid_y"] = q["base_t"] + q["gap"]
     q["post_top"] = q["z_lap"] + q["lap_w"] * q["post_frac"]
     q["slot_gap"] = q["clear"] + q["liner_t"]

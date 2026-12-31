@@ -4,12 +4,15 @@
 Two 120 mm fans blow into the bottom panel, and a 92 mm fan blows up into the gap between keyboard and lid.
 Parametric FreeCAD model, PETG with TPU liners and feet.
 
-**Not printed yet.** The laptop thickness, vent positions and some hardware sizes are still guesses.
-Measure first: see [docs/next-steps.md](docs/next-steps.md).
+**Not printed yet.** The laptop is measured, and the test pieces in `stl/test/` come first:
+see [docs/next-steps.md](docs/next-steps.md).
 
-| Lid side | Duct side |
-|---|---|
-| ![Lid side with the laptop in place](docs/img/lid_side.png) | ![Duct side with the laptop in place](docs/img/duct_side.png) |
+The laptop stands on its left edge, so the USB-C ports are on top. The deck is open under the side exhaust
+and has a cable drop for the USB-A port next to it. The other USB-A port and the audio jacks are covered.
+
+| Lid side | Duct side | Base from above |
+|---|---|---|
+| ![Lid side with the laptop in place](docs/img/lid_side.png) | ![Duct side with the laptop in place](docs/img/duct_side.png) | ![Base from above: gap-fan nozzle, USB plug in blue, exhaust window](docs/img/no_laptop.png) |
 
 ## Printing
 
@@ -18,10 +21,10 @@ The largest is 265 mm, for a 270 mm bed.
 
 | Part | Material | ~g | Print it |
 |---|---|---|---|
-| `Base` | PETG | 465 | On its feet, tree supports under the deck and nozzle, brim on the feet |
+| `Base` | PETG | 446 | On its feet, tree supports under the deck and nozzle, brim on the feet |
 | `LidTowerA`, `LidTowerB` | PETG | 43 each | Plate face down (the side that touches the lid) |
-| `Duct` | PETG | 181 | Back face down, mouth up |
-| `LinerDuct`, `LinerLid`, `LinerFront` | TPU | 25 total | Flat |
+| `Duct` | PETG | 180 | Back face down, mouth up |
+| `LinerDuct`, `LinerLid`, `LinerFront` | TPU | 20 total | Flat |
 | `Foot0` to `Foot3` | TPU | 3 each | Sole down |
 
 ## Assembly
@@ -29,7 +32,7 @@ The largest is 265 mm, for a 270 mm bed.
 Drop each nut into its slot before fitting the part.
 
 - Lid towers: 2 M3x20 button-head bolts and nuts each.
-- Duct: 2 M3x16 bolts and nuts. **M3x20 is about 1 mm too long here.**
+- Duct: 2 M3x20 bolts and nuts.
 - 92 mm fan: 4 #6 x 1" self-tapping screws, from below through the fan.
 - 120 mm fans: their own screws. The cables leave through the slot at the duct's lower front corner.
 

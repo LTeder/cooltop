@@ -4,7 +4,7 @@ import os
 import FreeCAD as App
 import MeshPart
 
-from . import assemble, geom, params
+from . import assemble, geom, params, testpieces
 from .assemble import checks
 
 ORIENT = {
@@ -15,13 +15,21 @@ ORIENT = {
     "LinerDuct": "flat (TPU)", "LinerLid": "flat (TPU)", "LinerFront": "flat (TPU)",
 }
 NOTES = ("Gap fan: four #6 x 1\" (25 mm) self-tappers from below through the fan into the carrier pilots. "
-         "Towers: M3 x 20 button heads. Duct: M3 x 16 (20 bottoms out). Drop the nuts into their slots before fitting the part. "
+         "Towers and duct: M3 x 20 button heads. Drop the nuts into their slots before fitting the part. "
          "Fan cables leave the duct through the slot at its lower -X corner.")
 
+LICENSE = ("CC BY-NC-SA 4.0", "https://creativecommons.org/licenses/by-nc-sa/4.0/")
 PETG_MAX_G = 750  # soft limit, see docs/design.md
 
 
-def export(fcstd, stl_dir, page_dir=None):
+def _write(shapes, folder):
+    os.makedirs(folder, exist_ok=True)
+    for name, (shape, _) in shapes.items():
+        m = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.05, AngularDeflection=0.2, Relative=False)
+        m.write(os.path.join(folder, f"{name}.stl"))
+
+
+def export(fcstd, stl_dir, page_dir=None, test_dir=None):
     """Returns (checks ok, document). Uses the saved file's Params sheet if the file exists."""
     if os.path.exists(fcstd):
         doc = App.openDocument(fcstd)
@@ -33,14 +41,14 @@ def export(fcstd, stl_dir, page_dir=None):
     if not ok:
         return False, doc
     assemble.build(doc)
+    doc.License, doc.LicenseURL = LICENSE
     if doc.FileName:
         doc.save()
     else:
         doc.saveAs(fcstd)
-    os.makedirs(stl_dir, exist_ok=True)
-    for name, (shape, mat) in ps.items():
-        m = MeshPart.meshFromShape(Shape=shape, LinearDeflection=0.05, AngularDeflection=0.2, Relative=False)
-        m.write(os.path.join(stl_dir, f"{name}.stl"))
+    _write(ps, stl_dir)
+    if test_dir:
+        _write(testpieces.pieces(p, ps), test_dir)
     if page_dir:
         _page(p, ps, page_dir)
     return True, doc

@@ -35,8 +35,10 @@ def test_export_uses_saved_sheet():
 
 def test_export_creates_file_when_missing():
     path = _fresh()
-    ok, doc = export.export(path, os.path.join(S, "stl"))
+    ok, doc = export.export(path, os.path.join(S, "stl"), test_dir=os.path.join(S, "test"))
     assert ok and os.path.exists(path)
+    assert os.path.exists(os.path.join(S, "test", "TestSlotGauge.stl"))
+    assert doc.License.startswith("CC BY-NC-SA 4.0"), doc.License
     App.closeDocument(doc.Name)
 
 
@@ -44,3 +46,4 @@ def test_print_notes():
     assert "plate face down" in export.ORIENT["LidTowerA"]
     assert "brim" in export.ORIENT["Base"]
     assert "#6" in export.NOTES and "25" in export.NOTES
+    assert "M3 x 20" in export.NOTES and "bottoms out" not in export.NOTES

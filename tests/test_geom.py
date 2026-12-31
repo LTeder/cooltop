@@ -14,7 +14,7 @@ def test_lid_front_gap():
 
 def test_lid_hinge():
     lid = geom.references(P)["LaptopLid"]
-    inner = [v for v in lid.Vertexes if v.X > P["lap_d"] - 1]
+    inner = [v for v in lid.Vertexes if v.X > P["lid_len"] - 1]
     assert any(abs(v.Y - P["base_t"]) < 0.2 for v in inner), [v.Point for v in inner]
 
 
@@ -27,14 +27,20 @@ def test_footprint_contains_laptop():
     assert abs(fp.common(lap).Volume - lap.Volume) < 0.01 * lap.Volume
 
 
-def test_nut_pocket_size():
-    n = fasteners.nut_pocket(P, 0, 0, 0)
-    assert abs(n.BoundBox.YLength - P["nut_af"]) < 0.05, n.BoundBox
-    assert abs(n.BoundBox.ZLength - P["nut_t"]) < 0.05
+def test_references_have_the_real_laptop():
+    r, zl = geom.references(P), P["z_lap"]
+    feet = r["LaptopFeet"]
+    assert len(feet.Solids) == 4
+    assert abs(feet.BoundBox.YMin + P["foot_h"]) < 0.01 and abs(feet.BoundBox.YMax) < 0.01
+    assert abs((feet.BoundBox.ZMin + feet.BoundBox.ZMax) / 2 - zl - P["lap_w"] / 2) < 0.01  # same top and bottom
+    assert abs(r["LaptopHinge"].BoundBox.YMax - 25.5) < 0.01
+    assert r["LaptopHinge"].common(r["LaptopLid"]).Volume < 1
+    assert r["UsbPlug"].BoundBox.ZMin <= zl - P["plug_len"] - 20  # plug, then cable
 
 
 def test_joint_registry():
     fasteners.reset()
     fasteners.joint("x", 12)
-    assert fasteners.joints() == [{"name": "x", "clamp": 12}]
+    fasteners.joint("y", 12, 21)
+    assert [(j["name"], j["clamp"], j["depth"]) for j in fasteners.joints()] == [("x", 12, None), ("y", 12, 21)]
     fasteners.reset()

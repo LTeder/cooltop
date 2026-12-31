@@ -26,22 +26,29 @@ def parts(p):
 
 
 MAX_LEG_DEG = 30.0
+MAX_VENT_BLOCKED = 0.15
 
 
 def rule_failures(p):
     """Design rules the shape checks can't see. Call after parts(p) (it fills the bolt registry)."""
     out = [f"bolt: {j['name']} needs {j['clamp'] + p['nut_t']:.1f} mm, bolt_len is {p['bolt_len']:g}"
            for j in fasteners.joints() if j["clamp"] + p["nut_t"] > p["bolt_len"]]
+    out += [f"bolt: {j['name']} bottoms out, hole is {j['depth']:.1f} mm deep and bolt_len is {p['bolt_len']:g}"
+            for j in fasteners.joints() if j["depth"] is not None and j["depth"] < p["bolt_len"]]
     out += [f"leg {c} leans {legs.leg_axis_deg(p, c):.1f} deg (max {MAX_LEG_DEG:g})"
             for c in legs.CORNERS if legs.leg_axis_deg(p, c) > MAX_LEG_DEG]
     return out
 
 
 def check(p, ps):
+    rules = rule_failures(p)
+    blocked = base.vent_blocked(p, ps["Base"][0])
+    if blocked > MAX_VENT_BLOCKED:
+        rules.append(f"side exhaust {blocked:.0%} covered by the base (max {MAX_VENT_BLOCKED:.0%})")
     refs = list(geom.references(p).values())
     return checks.report({k: v[0] for k, v in ps.items()}, refs=refs,
                          laptop=(p["lap_kg"], geom.laptop_com(p)), keepout=[geom.exhaust(p)],
-                         materials={k: v[1] for k, v in ps.items()}, rules=rule_failures(p))
+                         materials={k: v[1] for k, v in ps.items()}, rules=rules)
 
 
 def _feature(doc, name, shape, group):

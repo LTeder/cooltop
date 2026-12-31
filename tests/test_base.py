@@ -29,7 +29,7 @@ def test_base_valid_fits_bed():
 
 def test_base_clears_laptop():
     r = geom.references(P)
-    for k in ("LaptopBase", "LaptopLid", "Fan92"):
+    for k in ("LaptopBase", "LaptopLid", "LaptopHinge", "LaptopFeet", "UsbPlug", "Fan92"):
         assert _base().common(r[k]).Volume < 1, k
 
 
@@ -43,6 +43,34 @@ def test_slot_gap():
 
 def test_exhaust_clear():
     assert _base().common(geom.exhaust(P)).Volume < 1
+
+
+def test_side_exhaust_open():
+    """The laptop stands on a vent: the deck under it must be open, and stay open further down."""
+    assert base.vent_blocked(P, _base()) < 0.15, base.vent_blocked(P, _base())
+    zl = P["z_lap"]
+    under = geom.box(P["vent_x0"], P["x_rear"] - 13, 4, 14, zl - 60, zl - 13)
+    assert _base().common(under).Volume < 1, _base().common(under).Volume
+
+
+def test_window_bars_carry_the_laptop():
+    zl = P["z_lap"]
+    for x in base.WINDOW_BARS:
+        assert _base().isInside(V(x, 9, zl - 1), 0.01, True), x
+    front = geom.box(0, P["usb_x"] - 10, 1, P["base_t"] - 1, zl - 2, zl - 1)
+    assert _base().common(front).Volume > 0.99 * front.Volume  # solid under the front half
+
+
+def test_nothing_behind_the_hinge_edge():
+    top = geom.box(P["lap_d"], 400, -200, 200, P["z_lap"] - base.BEAM_H, 600)
+    assert _base().common(top).Volume < 1, _base().common(top).Volume
+
+
+def test_plug_pocket_closed_to_the_nozzle():
+    """A skin separates the USB pocket from the fan air."""
+    zl = P["z_lap"]
+    x = P["usb_x"] - base.PLUG_W / 2 - base.SKIN / 2
+    assert _base().isInside(V(x, 9, zl - 25), 0.01, True)
 
 
 def test_nozzle_reaches_gap():

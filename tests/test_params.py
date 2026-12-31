@@ -7,7 +7,7 @@ from coolrig import params
 
 def test_defaults_have_spec_values():
     d = params.defaults()
-    want = dict(lid_deg=7, liner_t=1.5, bolt_len=20, nut_af=5.6, socket_d=30, post_frac=0.6)
+    want = dict(lap_d=239.7, lap_w=358, base_t=18.9, lid_t=7, hinge_h=25.5, lid_deg=7, liner_t=1.5, bolt_len=20, nut_af=5.6, socket_d=30, post_frac=0.6)
     for k, v in want.items():
         assert d[k] == v, (k, d[k])
 
@@ -28,6 +28,7 @@ def test_ensure_sheet_creates_and_keeps_edits():
 
 def test_derive_gap():
     p = params.derive(params.defaults())
-    assert abs(p["gap"] - 250 * math.sin(math.radians(7))) < 0.01
-    assert abs(p["gap"] - 30.47) < 0.01, p["gap"]
-    assert abs(p["lid_y"] - 49.47) < 0.01, p["lid_y"]
+    r = p["lap_d"] - p["hinge_in"]  # the lid turns about a point in from the hinge edge
+    assert abs(p["lid_len"] - r) < 0.01
+    assert abs(p["gap"] - r * math.sin(math.radians(7))) < 0.01, p["gap"]
+    assert abs(p["lid_y"] - p["base_t"] - p["gap"]) < 0.01, p["lid_y"]

@@ -7,6 +7,7 @@ from .geom import box, cut, fuse
 
 LUG_T, LUG_H, LUG_W = 6.0, 16.0, 12.0  # lugs stick out sideways at the lower back corners, flush with the back face
 NUT_SEAT = 7.0          # nut pocket depth behind the mating face
+BOLT_DEPTH = 14.5       # bolt hole depth in the base post, past the lug
 CABLE = (10.0, 8.0)     # fan cable exit in the bottom wall, open to the -X side: length (Y), width (X)
 FAN_HEAD = (8.5, 1.2)   # fan screw head counterbore: diameter, depth
 
@@ -66,7 +67,7 @@ def duct(p):
                 holes.append(Part.makeCylinder(FAN_HEAD[0] / 2, FAN_HEAD[1] + 1, at, V(0, 1, 0)))
     for x, z in lug_bolts(p):
         holes.append(Part.makeCylinder(p["bolt_hole"] / 2, LUG_T + 2, V(x, p["y_back"] - 1, z), V(0, 1, 0)))
-        fasteners.joint("duct lug", LUG_T + NUT_SEAT)
+        fasteners.joint("duct lug", LUG_T + NUT_SEAT, LUG_T + BOLT_DEPTH)
     yc = cable_y(p)
     holes.append(box(ox0 - 1, ox0 + w + CABLE[1], yc, yc + CABLE[0], oz0 - 1, oz0 + w + 0.01))  # fan cables out
     return cut(fuse(solid), holes)

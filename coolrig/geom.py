@@ -50,7 +50,7 @@ def lid_point(p, u, v):
 def outline(p):
     """Laptop base + lid outline in XY, counter-clockwise."""
     lt, ld = p["lid_t"], p["lap_d"]
-    return [(0, 0), (ld, 0), (ld, p["base_t"]), lid_point(p, ld, 0), lid_point(p, ld, lt),
+    return [(0, 0), (ld, 0), (ld, p["hinge_h"]), lid_point(p, p["lid_len"], lt),
             lid_point(p, 0, lt), lid_point(p, 0, 0), (0, p["base_t"])]
 
 
@@ -65,13 +65,31 @@ def footprint(p, offset, z0, z1):
     return f.extrude(V(0, 0, z1 - z0)).common(box(-500, p["lap_d"], -500, 500, z0 - 1, z1 + 1))
 
 
+def _feet(p):
+    out = []
+    for f in ("foot", "ffoot"):
+        x0, x1, z0, z1 = (p[f + k] for k in ("_x0", "_x1", "_z0", "_z1"))
+        out += [box(x0, x1, -p["foot_h"], 0, p["z_lap"] + a, p["z_lap"] + b)
+                for a, b in ((z0, z1), (p["lap_w"] - z1, p["lap_w"] - z0))]
+    return Part.makeCompound(out)
+
+
+def usb_plug(p):
+    """Plug in the USB-A port on the bottom edge, then its cable hanging down."""
+    x, zl, zp = p["usb_x"], p["z_lap"], p["z_lap"] - p["plug_len"]
+    return box(x - 8, x + 8, 6, 15, zp, zl).fuse(vcyl(x + 2, 10.5, zp - 40, zp + 1, 5))
+
+
 def references(p):
     zl, f2, f9 = p["z_lap"], p["fan120"], p["fan92"]
-    lid = lidframe(box(0, p["lap_d"], 0, p["lid_t"], zl, zl + p["lap_w"]), p)
+    lid = lidframe(box(0, p["lid_len"], 0, p["lid_t"], zl, zl + p["lap_w"]), p)
     fz = zl - p["noz_h"]
     return {
         "LaptopBase": box(0, p["lap_d"], 0, p["base_t"], zl, zl + p["lap_w"]),
         "LaptopLid": lid,
+        "LaptopHinge": box(p["lap_d"] - 10, p["lap_d"], p["base_t"], p["hinge_h"], zl, zl + p["lap_w"]),
+        "LaptopFeet": _feet(p),
+        "UsbPlug": usb_plug(p),
         "Fan120A": box(p["duct_cx"] - f2 / 2, p["duct_cx"] + f2 / 2, p["y_plate"], p["y_plate"] + p["fan120_t"],
                        p["fz_a"] - f2 / 2, p["fz_a"] + f2 / 2),
         "Fan120B": box(p["duct_cx"] - f2 / 2, p["duct_cx"] + f2 / 2, p["y_plate"], p["y_plate"] + p["fan120_t"],

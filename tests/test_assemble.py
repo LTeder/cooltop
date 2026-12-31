@@ -49,7 +49,7 @@ def test_measured_laptop_range():
 
 
 def test_duct_moves():
-    for kw in (dict(duct_cx=130), dict(duct_cx=170), dict(duct_cz=160), dict(duct_cz=200)):
+    for kw in (dict(duct_cx=145), dict(duct_cx=151), dict(duct_cz=160), dict(duct_cz=200)):
         assert _ok(**kw), kw
 
 
@@ -85,6 +85,16 @@ def test_rules_flag_short_bolt():
     p = params.derive(dict(D, bolt_len=12))
     assemble.parts(p)
     assert any("bolt" in r for r in assemble.rule_failures(p))
+
+
+def test_rules_flag_long_bolt():
+    p = params.derive(dict(D, bolt_len=25))
+    assemble.parts(p)
+    assert any("bottoms out" in r for r in assemble.rule_failures(p))
+
+
+def test_checks_flag_foot_under_duct():
+    assert not _ok(duct_cx=165)  # flange lands on the rear feet
 
 
 def test_rules_flag_steep_leg():
